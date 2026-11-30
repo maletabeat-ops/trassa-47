@@ -1,0 +1,1100 @@
+<meta charset="utf-8">
+<title>Трасса 47</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<style>
+/* Layout: letterboxed 16:9 low-res 3D canvas, VHS overlay, HTML HUD scaled by --u (1% of screen width) */
+:root{--bg:#000;--ink:#e6dfc8;--dim:#8a8370;--red:#c4161c;--amber:#f2b33d;--paper:#e8dfc4;--paperInk:#2a2318;color-scheme:dark;--u:10px}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden}
+[hidden]{display:none!important}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+#screen{position:relative;overflow:hidden}
+#c{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair}
+#crt{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.22) 3px)}
+#hud{position:absolute;inset:0;pointer-events:none;font-family:VT323,monospace;text-shadow:2px 2px 0 #000}
+#rec{position:absolute;left:3%;top:4%;font-size:calc(var(--u)*2.6);color:#fff;opacity:.85}
+#clock{position:absolute;right:3%;top:4%;font-size:calc(var(--u)*2.6);color:#fff;opacity:.85;text-align:right}
+#task{position:absolute;left:3%;top:11%;max-width:46%;font-size:calc(var(--u)*2.1);color:var(--amber);line-height:1.1}
+#task:not(:empty)::before{content:"› "}
+#cross{position:absolute;left:50%;top:50%;width:calc(var(--u)*.35);height:calc(var(--u)*.35);background:rgba(255,255,255,.55);transform:translate(-50%,-50%)}
+#prompt{position:absolute;left:50%;top:57%;transform:translateX(-50%);font-size:calc(var(--u)*2.2);color:#fff;white-space:nowrap}
+#prompt b{color:var(--amber);font-weight:400}
+#hold{position:absolute;left:50%;top:63%;width:18%;height:calc(var(--u)*.7);transform:translateX(-50%);border:1px solid #fff;background:rgba(0,0,0,.5)}
+#hold i{display:block;height:100%;width:0;background:var(--amber)}
+#sub{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:76%;text-align:center;font-size:calc(var(--u)*2.5);line-height:1.15;pointer-events:auto}
+#subWho{display:block;color:var(--amber);font-size:calc(var(--u)*1.9)}
+#choices{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.4);margin-top:calc(var(--u)*.8)}
+#choices button{font:inherit;font-size:calc(var(--u)*2.3);background:rgba(0,0,0,.65);color:var(--ink);border:1px solid var(--dim);padding:.1em .7em;cursor:pointer;text-shadow:none}
+#choices button:hover,#choices button:focus-visible{border-color:var(--amber);color:#fff;outline:none}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:calc(var(--u)*2.3);color:#fff;white-space:nowrap;transition:opacity .4s}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1.6);background:rgba(0,0,0,.84);text-align:center;padding:0 5%}
+#menu{position:absolute;inset:0;display:flex;align-items:stretch;overflow:hidden}
+h1{font:400 calc(var(--u)*4.2)/1.2 "Press Start 2P",monospace;color:var(--red);margin:0;letter-spacing:.05em;text-shadow:3px 3px 0 #000,0 0 18px rgba(196,22,28,.55);text-wrap:balance}
+.ov p{font:400 calc(var(--u)*2.5)/1.2 VT323,monospace;margin:0;max-width:52ch}
+.keys{font:400 calc(var(--u)*2.2)/1.3 VT323,monospace;color:var(--dim);display:grid;grid-template-columns:auto auto;gap:0 1.4em;text-align:left}
+.keys b{color:var(--ink);font-weight:400}
+.btn{font:400 calc(var(--u)*1.5)/1 "Press Start 2P",monospace;background:#1a0606;color:var(--ink);border:2px solid var(--red);padding:.9em 1.4em;cursor:pointer;letter-spacing:.05em}
+.btn:hover,.btn:focus-visible{background:var(--red);color:#fff;outline:none}
+.small{font:400 calc(var(--u)*1.9)/1.2 VT323,monospace;color:var(--dim)}
+#paper{background:rgba(0,0,0,.7)}
+.sheet{background:var(--paper);color:var(--paperInk);font:400 calc(var(--u)*2.2)/1.2 VT323,monospace;padding:calc(var(--u)*2.4) calc(var(--u)*3);max-width:62%;max-height:78%;overflow:auto;text-align:left;box-shadow:6px 6px 0 rgba(0,0,0,.6);transform:rotate(-1deg);white-space:pre-line;text-shadow:none}
+.sheet h2{font:400 calc(var(--u)*1.6)/1.3 "Press Start 2P",monospace;margin:0 0 .6em;color:#5a1010}
+#camName{position:absolute;left:3%;bottom:6%;font-size:calc(var(--u)*2.6);color:#fff}#camRec{position:absolute;right:3%;bottom:13%;color:#f33;font-size:calc(var(--u)*2.4)}#camHelp{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);font-size:calc(var(--u)*1.9);color:#ccc}
+#chapList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*.6) calc(var(--u)*1.2);max-height:62%;overflow:auto}
+.chapH{grid-column:1/-1;font:400 calc(var(--u)*1.4)/1 "Press Start 2P",monospace;color:var(--amber);margin-top:calc(var(--u)*.8)}
+.chapB{font-size:calc(var(--u)*1.0);padding:.7em 1em;text-align:left}
+#wlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*.5) calc(var(--u)*1);max-height:60%;overflow:auto;max-width:92%}
+.wopt{font:400 calc(var(--u)*1.9)/1.15 VT323,monospace;background:#16130e;color:var(--ink);border:1px solid #4a4436;padding:.35em .6em;text-align:left;cursor:pointer}
+.wopt::before{content:'[  ] ';color:var(--dim)}
+.wopt[aria-pressed=true]{border-color:var(--amber);background:#2a2210}
+.wopt[aria-pressed=true]::before{content:'[✓] ';color:var(--amber)}
+.wopt:focus-visible{outline:2px solid var(--amber)}
+
+#menu .mVig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(4,3,3,.94) 0%,rgba(4,3,3,.82) 34%,rgba(4,3,3,.25) 62%,rgba(4,3,3,.05) 100%),radial-gradient(ellipse at 70% 50%,rgba(0,0,0,0) 40%,rgba(0,0,0,.7) 100%)}
+#menu .mPanel{position:relative;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*1.3);padding:0 0 0 7%;width:min(54%,calc(var(--u)*60));animation:mIn 1.2s ease-out both}
+@keyframes mIn{from{opacity:0;transform:translateX(-2%)}to{opacity:1;transform:none}}
+#menu .mKicker{font:400 calc(var(--u)*1.0)/1 "Press Start 2P",monospace;color:#c9a35a;letter-spacing:.18em;text-transform:uppercase}
+#menu .mTitle{font:400 calc(var(--u)*6.4)/1 "Press Start 2P",monospace;color:#e8e0cc;text-align:left;letter-spacing:.02em;text-shadow:4px 4px 0 #000;display:flex;align-items:baseline;gap:.25em;margin:0;animation:mFlick 7s infinite}
+#menu .mTitle span{color:var(--red);text-shadow:4px 4px 0 #000,0 0 24px rgba(196,22,28,.7)}
+@keyframes mFlick{0%,92%,100%{opacity:1}93%{opacity:.35}94%{opacity:1}96%{opacity:.6}97%{opacity:1}}
+#menu .mTag{font:400 calc(var(--u)*2.5)/1.2 VT323,monospace;color:#a89f8a;margin:0;max-width:36ch;text-align:left}
+#menu .mBtns{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*.5);margin-top:calc(var(--u)*1.2)}
+#menu .mBtns .btn{background:none;border:none;border-left:3px solid transparent;color:#cfc6b0;font:400 calc(var(--u)*1.55)/1 "Press Start 2P",monospace;padding:calc(var(--u)*1.1) calc(var(--u)*1.2);margin-left:calc(var(--u)*-1.2 - 3px);text-align:left;letter-spacing:.06em;transition:color .15s,border-color .15s,padding .15s,background .15s}
+#menu .mBtns .btn:first-child{color:#fff;font-size:calc(var(--u)*1.8)}
+#menu .mBtns .btn:hover,#menu .mBtns .btn:focus-visible{color:#fff;border-left-color:var(--red);background:linear-gradient(90deg,rgba(196,22,28,.28),rgba(196,22,28,0));padding-left:calc(var(--u)*2.4);outline:none}
+#menu .mBtns .btn{position:relative}#menu .mBtns .btn::before{content:"›";position:absolute;left:calc(var(--u)*.6);color:var(--red);opacity:0;transition:opacity .15s}#menu .mBtns .btn:hover::before,#menu .mBtns .btn:focus-visible::before{opacity:1}
+#menu .mKeys{font:400 calc(var(--u)*2)/1.3 VT323,monospace;color:#8a8370;text-align:left;margin-top:calc(var(--u)*.6)}
+#menu .mKeys summary{cursor:pointer;color:#a89f8a;list-style:none}#menu .mKeys summary::before{content:"＋ "}#menu .mKeys[open] summary::before{content:"－ "}
+#menu .mKeys .keys{margin-top:.4em;font-size:calc(var(--u)*1.8);grid-template-columns:auto auto auto auto;gap:0 1em}
+#menu .mFoot{font:400 calc(var(--u)*1.8)/1.2 VT323,monospace;color:#5e584a;text-align:left;margin-top:calc(var(--u)*1)}
+#menu .mStamp{position:absolute;top:5%;right:4%;display:flex;gap:1.2em;font:400 calc(var(--u)*2.4)/1 VT323,monospace;color:#f0ece0;text-shadow:2px 2px 0 #000;z-index:2}
+#menu .mRec{color:#ff3a30;animation:mBlink 1.2s steps(1) infinite}@keyframes mBlink{50%{opacity:0}}
+#menu .mNote{position:absolute;right:5%;bottom:9%;width:calc(var(--u)*24);background:#e8dfc4;color:#2a2318;font:400 calc(var(--u)*1.75)/1.2 VT323,monospace;padding:calc(var(--u)*1.2) calc(var(--u)*1.4);transform:rotate(3deg);box-shadow:6px 6px 0 rgba(0,0,0,.55);opacity:.9;text-align:left}
+#menu .mNote b{font:400 calc(var(--u)*.95)/1.4 "Press Start 2P",monospace;color:#7a1010}#menu .mNote .mTorn{color:#9a8f78}
+#chapters{background:linear-gradient(90deg,rgba(4,3,3,.95),rgba(4,3,3,.75))}
+#scare{position:absolute;inset:0;background:#000}
+#sc{width:100%;height:100%;image-rendering:pixelated;display:block}
+#fsBtn{position:absolute;bottom:3%;right:3%;z-index:5;font:400 calc(var(--u)*1.1)/1 "Press Start 2P",monospace;padding:.6em .8em;opacity:.5;background:rgba(26,6,6,.8);color:var(--ink);border:1px solid var(--red);cursor:pointer}
+#fsBtn:hover,#fsBtn:focus-visible{opacity:1;outline:none}
+</style>
+<div id="wrap"><div id="screen">
+<canvas id="c"></canvas><div id="crt"></div>
+<div id="hud" hidden>
+  <div id="rec">▶ PLAY</div><div id="clock"></div><div id="task"></div><div id="cross"></div>
+  <div id="prompt"></div><div id="hold" hidden><i id="holdBar"></i></div>
+  <div id="sub" hidden><b id="subWho"></b><span id="subTxt"></span><div id="choices"></div></div>
+  <div id="toast"></div>
+  <div id="camui" hidden><div id="camName"></div><div id="camRec">● REC</div><div id="camHelp">1 2 3 — камеры · E — выйти</div></div>
+</div>
+<div class="ov" id="paper" hidden><div class="sheet" id="sheet"></div><div class="small">E — закрыть</div></div>
+<div id="scare" hidden><canvas id="sc" width="64" height="48"></canvas></div>
+<div id="menu">
+  <div class="mVig"></div>
+  <div class="mStamp"><span class="mRec">● REC</span><span>НОЯ 29 1996</span><span id="mClock">02:44:07</span></div>
+  <div class="mPanel">
+    <div class="mKicker">АЗС · 47-й километр · ночная смена</div>
+    <h1 class="mTitle">ТРАССА<span>47</span></h1>
+    <p class="mTag">Пять ночей. Тринадцать правил. Одна заправка посреди леса.</p>
+    <div id="nightBtns" class="mBtns"></div>
+    <details class="mKeys"><summary>Управление</summary><div class="keys"><b>WASD</b><span>идти</span><b>Мышь</b><span>смотреть</span><b>E</b><span>действие (держать — долгое)</span><b>1 2 3</b><span>ответ в диалоге</span><b>R</b><span>перечитать правила</span><b>F</b><span>фонарик</span><b>Shift</b><span>бежать</span><b>Enter</b><span>во весь экран</span></div></details>
+    <div class="mFoot">Лучше в наушниках и в темноте · прогресс сохраняется</div>
+  </div>
+  <div class="mNote"><b>ПРАВИЛА НОЧНОЙ СМЕНЫ</b><br>1. Обслуживай всех, кто приехал с включёнными фарами.<br>2. Если машина заехала с выключенными фарами — запри дверь.<br>3. Если просят то, чего нет на полках…<br><span class="mTorn">………</span></div>
+</div>
+</div>
+<div class="ov" id="chapters" hidden><h1 style="font-size:calc(var(--u)*2.8)">ВЫБЕРИ МОМЕНТ</h1><div id="chapList"></div><button class="btn" id="chapBack">НАЗАД</button></div>
+<div class="ov" id="write" hidden style="background:rgba(0,0,0,.96)"><h1 style="font-size:calc(var(--u)*2.6)">ПРАВИЛА ДЛЯ СМЕНЩИКА</h1><p class="small">Отметь только то, что правда. От этого зависит, доживёт ли он.</p><div id="wlist"></div><button class="btn" id="wdone">ЗАПИСАТЬ В ТЕТРАДЬ</button></div>
+<div class="ov" id="pause" hidden><h1>ПАУЗА</h1><p>Касса подождёт. Они тоже.</p><button class="btn" id="resume">ПРОДОЛЖИТЬ</button></div>
+<div class="ov" id="dead" hidden><h1 id="deadT"></h1><p id="deadP"></p><button class="btn" id="retry">ПОВТОРИТЬ С ЭТОГО МОМЕНТА</button></div>
+<div class="ov" id="end" hidden><h1 id="endT" style="color:var(--amber);text-shadow:3px 3px 0 #000"></h1><p id="endP"></p><p id="endTease" style="color:#d33"></p><div style="display:flex;gap:calc(var(--u)*1.2);flex-wrap:wrap;justify-content:center"><button class="btn" id="next">ДАЛЬШЕ</button><button class="btn" id="again">ПРОЙТИ НОЧЬ ЗАНОВО</button></div></div>
+<button id="fsBtn" title="Во весь экран (Enter)">⛶ ЭКРАН</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const RW=400,RH=225;
+const scr=$('screen');
+function fit(){const s=Math.min(innerWidth/16,innerHeight/9);const w=Math.floor(s*16),h=Math.floor(s*9);scr.style.width=w+'px';scr.style.height=h+'px';scr.style.setProperty('--u',(w/100)+'px')}
+addEventListener('resize',fit);fit();
+
+// ================= RENDERER =================
+const cv=$('c');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false});
+renderer.setPixelRatio(1);renderer.setSize(RW,RH,false);
+const scene=new THREE.Scene();
+const FOGC=new THREE.Color(0x1c1e23),NIGHT=new THREE.Color(0x05060b),DAWN=new THREE.Color(0x4a5262);
+scene.background=NIGHT.clone();scene.fog=new THREE.Fog(NIGHT.clone(),2.5,30);
+const cam=new THREE.PerspectiveCamera(68,RW/RH,0.05,160);cam.rotation.order='YXZ';
+const rt=new THREE.WebGLRenderTarget(RW,RH,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+const bd=new Uint8Array(64);[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].forEach((v,i)=>{bd[i*4]=bd[i*4+1]=bd[i*4+2]=v*16;bd[i*4+3]=255});
+const bay=new THREE.DataTexture(bd,4,4,THREE.RGBAFormat);bay.magFilter=bay.minFilter=THREE.NearestFilter;bay.wrapS=bay.wrapT=THREE.RepeatWrapping;bay.needsUpdate=true;
+const post=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},bay:{value:bay},time:{value:0},noise:{value:0.05},flash:{value:0},mono:{value:0}},
+vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+fragmentShader:`precision mediump float;uniform sampler2D t,bay;uniform float time,noise,flash,mono;varying vec2 vUv;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec2 uv=vUv;float ln=step(0.993,h(vec2(floor(uv.y*70.),floor(time*9.))));
+uv.x+=ln*0.012*(h(vec2(time,uv.y))-0.5)+sin(uv.y*24.+time*1.7)*0.0006;
+float tb=fract(time*0.05);float band=smoothstep(0.,0.025,abs(uv.y-tb));
+vec3 c=vec3(texture2D(t,uv+vec2(0.0019,0.)).r,texture2D(t,uv).g,texture2D(t,uv-vec2(0.0019,0.)).b);
+c=mix(c+vec3(0.05),c,band);c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.85,1.,.85)*1.2,mono);
+c+=(texture2D(bay,gl_FragCoord.xy/4.).r-0.5)/11.;c=floor(c*11.+0.5)/11.;
+c+=(h(gl_FragCoord.xy+fract(time)*97.)-0.5)*noise;
+vec2 d=vUv-0.5;c*=1.-dot(d,d)*1.3;c=mix(c,vec3(1.,.08,.08),flash);gl_FragColor=vec4(c,1.);}`});
+const pq=new THREE.Mesh(new THREE.PlaneGeometry(2,2),post);pq.frustumCulled=false;const pscene=new THREE.Scene();pscene.add(pq);const pcam=new THREE.Camera();
+
+// ================= TEXTURES / HELPERS =================
+function ctex(w,h,fn,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');fn(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);return t}
+function noise(g,w,h,base,amp,y0,y1){const d=g.getImageData(0,0,w,h);for(let y=y0||0;y<(y1||h);y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,n=1+(Math.random()-0.5)*amp;d.data[i]=base[0]*n;d.data[i+1]=base[1]*n;d.data[i+2]=base[2]*n;d.data[i+3]=255}g.putImageData(d,0,0)}
+const L=o=>new THREE.MeshLambertMaterial(o),BM=o=>new THREE.MeshBasicMaterial(o);
+const T_asph=ctex(32,32,(g,w,h)=>{noise(g,w,h,[52,52,56],0.5);g.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<5;i++)g.fillRect(Math.random()*w,Math.random()*h,3,1)},16,16);
+const T_road=ctex(32,32,(g,w,h)=>noise(g,w,h,[40,40,44],0.45),100,2);
+const T_grass=ctex(32,32,(g,w,h)=>{noise(g,w,h,[34,44,26],0.7);g.fillStyle='rgba(60,50,30,.5)';for(let i=0;i<8;i++)g.fillRect(Math.random()*w,Math.random()*h,2,2)},40,40);
+const T_wall=ctex(32,32,(g,w,h)=>{noise(g,w,h,[120,142,124],0.18);noise(g,w,h,[78,92,82],0.25,22,32);g.fillStyle='#3a4440';g.fillRect(0,21,w,1)},4,1);
+const T_floor=ctex(32,32,(g)=>{for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.fillStyle=(x+y)&1?'#8a8678':'#bdb6a0';g.fillRect(x*16,y*16,16,16)}const d=g.getImageData(0,0,32,32);for(let i=0;i<d.data.length;i+=4){const n=0.85+Math.random()*0.25;d.data[i]*=n;d.data[i+1]*=n;d.data[i+2]*=n}g.putImageData(d,0,0)},8,4);
+const T_ceil=ctex(32,32,(g,w,h)=>{noise(g,w,h,[150,148,140],0.12);g.fillStyle='#55534c';g.fillRect(0,0,w,1);g.fillRect(0,0,1,h);g.fillStyle='rgba(110,80,30,.35)';g.fillRect(18,8,8,6)},8,4);
+const T_conc=ctex(32,32,(g,w,h)=>noise(g,w,h,[110,108,100],0.3),2,2);
+function textTex(w,h,bg,draw){return ctex(w,h,g=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';draw(g)})}
+
+const colliders=[];
+function box(w,h,d,x,y,z,mat,col,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d,Math.max(1,Math.ceil(w/1.5)),Math.max(1,Math.ceil(h/1.5)),Math.max(1,Math.ceil(d/1.5))),mat);m.position.set(x,y,z);(parent||scene).add(m);if(col)colliders.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});return m}
+function plane(w,d,x,y,z,mat,sx,sz){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d,sx||1,sz||1),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);return m}
+function vplane(w,h,x,y,z,ry,mat){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
+
+// ================= WORLD =================
+const amb=new THREE.AmbientLight(0x2c3248,0.6);scene.add(amb);
+const moon=new THREE.DirectionalLight(0x6070a0,0.22);moon.position.set(-20,30,-10);scene.add(moon);
+plane(400,400,0,-0.02,0,L({map:T_grass,color:0x8a8a8a}),1,1);
+plane(120,120,0,-0.01,0,L({map:T_grass}),60,60);
+plane(32,31,0,0.01,-1.5,L({map:T_asph}),32,31);
+plane(400,8,0,0.02,-20,L({map:T_road}),200,8);
+const dashM=BM({color:0x9a9480});for(let x=-150;x<150;x+=8)plane(3,0.15,x,0.03,-20,dashM);
+// stars
+{const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<420;i++){const a=Math.random()*Math.PI*2,e=0.15+Math.random()*1.3;p.push(Math.cos(a)*Math.cos(e)*120,Math.sin(e)*120,Math.sin(a)*Math.cos(e)*120)}g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const s=new THREE.Points(g,new THREE.PointsMaterial({color:0x8890a0,size:1,sizeAttenuation:false,fog:false}));scene.add(s);var starsObj=s}
+// trees
+{const cone=new THREE.ConeGeometry(1.7,6.5,6);cone.translate(0,4.2,0);const trunk=new THREE.CylinderGeometry(0.2,0.28,1.6,5);trunk.translate(0,0.8,0);
+ const N=320,ci=new THREE.InstancedMesh(cone,L({color:0x16261a}),N),ti=new THREE.InstancedMesh(trunk,L({color:0x2a1e14}),N);const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3();let k=0;
+ while(k<N){const x=(Math.random()-0.5)*150,z=(Math.random()-0.5)*150;if(x>-21&&x<21&&z>-27&&z<18)continue;if(Math.abs(z+20)<6)continue;const sc=0.8+Math.random()*0.7;q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.random()*6);s.set(sc,sc*(0.9+Math.random()*0.4),sc);p.set(x,0,z);m.compose(p,q,s);ci.setMatrixAt(k,m);ti.setMatrixAt(k,m);k++}
+ scene.add(ci);scene.add(ti)}
+// abandoned trailer in the woods
+box(8,2.6,2.4,-34,1.5,14,L({color:0x3a3d40}));box(2,2.2,2.3,-29.2,1.3,14,L({color:0x4a2420}));
+
+// --- store ---
+const wallM=L({map:T_wall}),trimM=L({color:0x34403a});
+box(16,3.2,0.2,0,1.6,12,wallM,true);box(0.2,3.2,8,-8,1.6,8,wallM,true);box(0.2,3.2,8,8,1.6,8,wallM,true);
+for(const sx of [-1,1]){const cx=sx*4.35;box(7.3,0.9,0.2,cx,0.45,4,wallM);box(7.3,1.0,0.2,cx,2.7,4,wallM);colliders.push({x0:cx-3.65,x1:cx+3.65,z0:3.9,z1:4.1});
+ for(const fx of [0.7,3.0,5.3,7.6]){box(0.12,1.3,0.22,sx*fx,1.55,4,trimM)}
+ vplane(6.9,1.3,cx,1.55,4,0,BM({color:0x9ab8a0,transparent:true,opacity:0.14,side:THREE.DoubleSide,depthWrite:false,fog:false}))}
+box(1.4,1.0,0.2,0,2.7,4,wallM);
+box(16.4,0.3,8.4,0,3.35,8,L({color:0x2a2a2c}));
+plane(15.8,7.8,0,0.015,8,L({map:T_floor}),16,8);
+{const c=plane(15.8,7.8,0,3.19,8,L({map:T_ceil}),16,8);c.rotation.x=Math.PI/2}
+box(2,3.2,0.15,3,1.6,9.5,wallM,true);box(3,3.2,0.15,6.5,1.6,9.5,wallM,true);box(0.15,3.2,2.5,2,1.6,10.75,wallM,true);
+// signs on facade
+vplane(3.2,0.55,0,2.75,3.88,Math.PI,BM({map:textTex(128,22,'#1a1010',g=>{g.fillStyle='#ffcf5a';g.font='bold 15px monospace';g.fillText('ПРОДУКТЫ · 24 ЧАСА',64,12)})}));
+const doorLight=new THREE.PointLight(0xffd8a0,1.0,9,1.3);doorLight.position.set(0,3.1,3.3);scene.add(doorLight);
+// door
+const doorPivot=new THREE.Group();doorPivot.position.set(-0.7,0,4);scene.add(doorPivot);
+box(1.4,0.12,0.06,0.7,2.14,0,trimM,false,doorPivot);box(1.4,0.12,0.06,0.7,0.06,0,trimM,false,doorPivot);box(0.08,2.2,0.06,0.04,1.1,0,trimM,false,doorPivot);box(0.08,2.2,0.06,1.36,1.1,0,trimM,false,doorPivot);
+{const gl=new THREE.Mesh(new THREE.PlaneGeometry(1.24,2),BM({color:0x1c2a33,transparent:true,opacity:0.3,side:THREE.DoubleSide,depthWrite:false}));gl.position.set(0.7,1.1,0);doorPivot.add(gl)}
+const lockMesh=box(0.06,0.12,0.1,1.3,1.1,0.05,BM({color:0x30d040}),false,doorPivot);
+const door={locked:false,ang:0,open:false,col:{x0:-0.7,x1:0.7,z0:3.9,z1:4.1,dyn:true}};colliders.push(door.col);
+// interior props
+const counterM=L({color:0x6a4a32});
+box(3.5,1.0,0.7,3.5,0.5,6.6,counterM,true);box(3.6,0.05,0.8,3.5,1.02,6.6,L({color:0x9a9488}));
+const reg=box(0.5,0.3,0.4,3.2,1.2,6.6,L({color:0x3a3a3e}));const regScr=box(0.3,0.18,0.04,3.2,1.42,6.48,BM({color:0x50c060}));
+const radio=box(0.45,0.25,0.2,4.8,1.17,6.7,L({color:0x5a3a28}));box(0.2,0.12,0.02,4.75,1.18,6.59,BM({color:0x806030}));
+const note=plane(0.3,0.4,2.2,1.06,6.6,BM({color:0xe8dfc4}));
+const phoneM=box(0.2,0.35,0.12,7.85,1.5,7.6,L({color:0x6a1a1a}));
+const panelM=box(0.1,0.7,0.5,7.88,1.5,11,L({color:0x707478}));
+box(1.4,0.8,0.6,6.5,0.4,11.6,L({color:0x5a4430}),true);const logM=box(0.35,0.05,0.25,6.4,0.83,11.55,L({color:0x2a3a6a}));
+const mop=box(0.06,1.6,0.06,2.4,0.8,11.7,L({color:0x9a8a60}));mop.rotation.z=0.15;
+const spill=new THREE.Mesh(new THREE.CircleGeometry(0.7,10),L({color:0x1a1810}));spill.rotation.x=-Math.PI/2;spill.position.set(-1.5,0.02,8.3);scene.add(spill);
+const shelfM=L({color:0x50565a}),PROD=[['ВОДА',0x4a7ab0],['ЧИПСЫ',0xc8a030],['СПИЧКИ',0xa83020],['КОФЕ',0x5a3a20],['МАСЛО',0x2a6a3a],['ШОКОЛАД',0x7a3a50]];
+[[7.2,0],[9.4,3]].forEach(([z,o])=>{box(4.5,1.5,0.55,-4,0.75,z,shelfM,true);for(let i=0;i<3;i++){const p=PROD[o+i],x=-5.5+i*1.5;for(let j=0;j<3;j++)box(0.3,0.35,0.3,x-0.4+j*0.4,1.68,z,L({color:p[1]}));
+ vplane(1.3,0.25,x,1.25,z-0.28,Math.PI,BM({map:textTex(64,12,'#e8e2cc',g=>{g.fillStyle='#202020';g.font='bold 10px monospace';g.fillText(p[0],32,7)})}))}});
+box(1.2,2.1,0.8,-7.3,1.05,11.4,L({color:0x9ab0c0}),true);box(1,1.6,0.02,-7.3,1.2,10.99,BM({color:0x6a8aa0}));
+box(1.3,1.2,1.3,9.2,0.6,6,L({color:0x2a4a30}),true);
+const n2=new THREE.Group();scene.add(n2);
+const rtMon=new THREE.WebGLRenderTarget(160,90,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+box(1.4,1.0,0.4,3.2,0.5,9.2,L({color:0x4a3a2a}),false,n2);box(0.6,0.45,0.4,3.2,1.23,9.2,L({color:0x2a2a2c}),false,n2);
+const screenMat=BM({map:rtMon.texture,fog:false});const scrn=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.3),screenMat);scrn.position.set(3.2,1.25,8.99);scrn.rotation.y=Math.PI;n2.add(scrn);
+box(1,0.9,0.7,3.4,0.45,11.3,L({color:0x6a5a20}),false,n2);box(0.3,0.3,0.3,3.4,1.05,11.3,L({color:0x2a2a2a}),false,n2);box(0.08,0.08,0.02,3.4,0.75,10.94,BM({color:0xff2a1a}),false,n2);
+const flashItem=box(0.09,0.09,0.32,6.9,0.85,11.5,L({color:0xd0a020}),false,n2);
+colliders.push({x0:2.5,x1:3.9,z0:9.0,z1:9.4,n2:true},{x0:2.9,x1:3.9,z0:10.95,z1:11.65,n2:true});
+const cctv=[['CAM 1 · КАССА',[-1.2,2.9,4.6],[3.5,0.9,6.4]],['CAM 2 · КОЛОНКИ',[7.2,4.3,-1.2],[0,0.5,-8.5]],['CAM 3 · ТРАССА',[-10.5,5.2,-13.5],[2,0,-21]]].map(([n,p,t])=>{const c=new THREE.PerspectiveCamera(70,16/9,0.05,80);c.position.set(...p);c.lookAt(...t);c.userData.name=n;return c});
+const torch=new THREE.SpotLight(0xfff0d0,0,18,0.42,0.5,1.2);scene.add(torch);scene.add(torch.target);
+const n3=new THREE.Group();scene.add(n3);
+box(0.15,3.4,0.15,2.3,1.7,-1.2,L({color:0x505050}),false,n3);box(0.5,0.12,0.25,2.1,3.4,-1.2,BM({color:0xffe0b0}),false,n3);
+const n4=new THREE.Group();scene.add(n4);box(0.12,0.3,0.2,7.88,1.5,10.3,L({color:0xd8d4c8}),false,n4);box(0.03,0.12,0.06,7.82,1.5,10.3,BM({color:0x202020}),false,n4);
+const n5=new THREE.Group();scene.add(n5);box(0.3,0.04,0.22,6.0,0.83,11.6,L({color:0xa02020}),false,n5);
+const lampL=new THREE.PointLight(0xffe0b0,0,10,1.2);lampL.position.set(1.9,3.1,-1.2);scene.add(lampL);
+for(const x of [-1.85,1.85]){const ln=new THREE.Mesh(new THREE.PlaneGeometry(0.12,6.6),BM({color:0xd8b020}));ln.rotation.x=-Math.PI/2;ln.position.set(x,0.03,0.8);n3.add(ln)}
+const pgM=BM({color:0xe8dfc4});const pages=[[4.6,0.03,7.45,0],[-7.3,1.0,10.96,1],[0.6,0.215,-6,0]].map(([x,y,z,v])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(0.28,0.36),pgM);if(v)m.rotation.y=Math.PI;else m.rotation.x=-Math.PI/2;m.position.set(x,y,z);n3.add(m);return m});
+// lights inside
+const tubeOn=0xe8fff0,tubeM=BM({color:tubeOn});box(1.6,0.06,0.15,-3,3.15,8,tubeM);box(1.6,0.06,0.15,4,3.15,8,tubeM);
+const st1=new THREE.PointLight(0xe0f8e8,1.3,11,1.3);st1.position.set(-3,2.9,8);const st2=new THREE.PointLight(0xe0f8e8,1.3,11,1.3);st2.position.set(4,2.9,7.6);const st3=new THREE.PointLight(0xffd8a0,0.8,5,1.5);st3.position.set(5,2.9,10.8);scene.add(st1,st2,st3);
+// canopy & pumps
+box(12,0.4,7,0,4.6,-6,L({color:0xd8d4c8}));box(12.1,0.5,7.1,0,4.95,-6,L({color:0xa82020}));
+const canM=BM({color:0x202020});box(2.4,0.03,0.6,-3,4.39,-6,canM);box(2.4,0.03,0.6,3,4.39,-6,canM);
+for(const x of [-5,5])box(0.4,4.4,0.4,x,2.2,-6,L({color:0xd8d4c8}),true);
+box(6,0.2,1.2,0,0.1,-6,L({map:T_conc}),true);
+const pumpTex=textTex(32,48,'#c8c0a8',g=>{g.fillStyle='#a02020';g.fillRect(0,0,32,10);g.fillStyle='#fff';g.font='bold 8px monospace';g.fillText('АИ-92',16,5);g.fillStyle='#102010';g.fillRect(5,14,22,10);g.fillStyle='#40e060';g.fillText('00.00',16,19)});
+for(const x of [-1.8,1.8])box(0.8,1.6,0.5,x,0.9,-6,[L({color:0xc8c0a8}),L({color:0xc8c0a8}),L({color:0xa02020}),L({color:0xa02020}),L({map:pumpTex}),L({map:pumpTex})],true);
+const can1=new THREE.PointLight(0xfff4e0,0,15,1.1);can1.position.set(-3,4.1,-6);const can2=new THREE.PointLight(0xfff4e0,0,15,1.1);can2.position.set(3,4.1,-6);scene.add(can1,can2);
+// road sign
+box(0.3,6,0.3,-11,3,-14,L({color:0x505050}));
+box(4,1.6,0.3,-11,6.5,-14,[L({color:0x222}),L({color:0x222}),L({color:0x222}),L({color:0x222}),BM({map:textTex(80,32,'#151515',g=>{g.fillStyle='#ff3b2a';g.font='bold 13px monospace';g.fillText('ТРАССА 47',40,11);g.fillStyle='#e8d8a0';g.font='9px monospace';g.fillText('АЗС · КАФЕ',40,24)})}),BM({map:textTex(80,32,'#151515',g=>{g.fillStyle='#ff3b2a';g.font='bold 13px monospace';g.fillText('ТРАССА 47',40,11)})})]);
+const signL=new THREE.PointLight(0xff5a40,0.8,10,1.4);signL.position.set(-11,6.5,-15);scene.add(signL);
+
+// ================= CARS =================
+const spotPool=[];for(let i=0;i<2;i++){const s=new THREE.SpotLight(0xfff0c0,0,32,0.5,0.6,1);scene.add(s);scene.add(s.target);spotPool.push(s)}
+const cars=[];
+function makeCar(color,lights,old,truck){
+  const g=new THREE.Group(),bm=L({color}),dk=L({color:0x0e1216});
+  box(4.2,0.75,1.8,0,0.7,0,bm,false,g);if(truck){box(7.6,2.7,2.3,-5.4,1.75,0,L({color:0x7a7a72}),false,g);for(const x of [-7.6,-8.5])for(const z of [0.95,-0.95]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.25,8),L({color:0x111111}));w.rotation.x=Math.PI/2;w.position.set(x,0.4,z);g.add(w)}}box(old?2.4:2.1,0.68,1.62,old?-0.1:-0.3,1.4,0,dk,false,g);
+  for(const [x,z] of [[1.3,0.9],[1.3,-0.9],[-1.3,0.9],[-1.3,-0.9]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.25,8),L({color:0x111111}));w.rotation.x=Math.PI/2;w.position.set(x,0.36,z);g.add(w)}
+  const hl=BM({color:lights?0xfff2c0:0x1a1a14});box(0.05,0.18,0.4,2.11,0.78,0.6,hl,false,g);box(0.05,0.18,0.4,2.11,0.78,-0.6,hl,false,g);
+  const tl=BM({color:lights?0xa01010:0x200808});box(0.05,0.15,0.35,-2.11,0.8,0.6,tl,false,g);box(0.05,0.15,0.35,-2.11,0.8,-0.6,tl,false,g);
+  scene.add(g);const c={g,lights,path:[],speed:8,v:0,engine:engineSnd(old),on:true,spot:lights?spotPool.pop():null};
+  if(c.spot)c.spot.intensity=2.2;cars.push(c);return c}
+function removeCar(c){scene.remove(c.g);if(c.spot){c.spot.intensity=0;spotPool.push(c.spot)}if(c.engine){try{c.engine.o.stop()}catch(e){}}cars.splice(cars.indexOf(c),1)}
+function updCar(c,dt){
+  if(c.path.length){const [tx,tz]=c.path[0],dx=tx-c.g.position.x,dz=tz-c.g.position.z,d=Math.hypot(dx,dz);
+    const target=c.path.length===1?Math.min(c.speed,d*1.4+0.6):c.speed;c.v+=(target-c.v)*Math.min(1,dt*2);
+    if(d<0.15){c.path.shift();if(!c.path.length)c.v=0}else{const s=Math.min(d,c.v*dt);c.g.position.x+=dx/d*s;c.g.position.z+=dz/d*s;const ty=Math.atan2(-dz,dx);let dy=ty-c.g.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));c.g.rotation.y+=dy*Math.min(1,dt*4)}}
+  if(c.spot){const a=c.g.rotation.y,fx=Math.cos(a),fz=-Math.sin(a);c.spot.position.set(c.g.position.x+fx*2.2,0.9,c.g.position.z+fz*2.2);c.spot.target.position.set(c.g.position.x+fx*12,0,c.g.position.z+fz*12)}
+  if(c.engine&&AC){const d=Math.hypot(c.g.position.x-pl.x,c.g.position.z-pl.z);c.engine.o.frequency.setTargetAtTime(32+c.v*5,AC.currentTime,0.1);c.engine.g.gain.setTargetAtTime(c.on?Math.min(0.14,0.5/(1+d*0.35)):0,AC.currentTime,0.2)}
+}
+
+// ================= NPCs =================
+const npcs=[];
+function faceTex(skin,kind){return ctex(16,16,g=>{g.fillStyle=skin;g.fillRect(0,0,16,16);
+  if(kind==='void'){g.fillStyle='#000';g.fillRect(3,5,3,4);g.fillRect(10,5,3,4);g.fillRect(4,12,8,1)}
+  else if(kind==='smile'){g.fillStyle='#fff';g.fillRect(4,6,2,2);g.fillRect(10,6,2,2);g.fillStyle='#000';g.fillRect(5,7,1,1);g.fillRect(10,7,1,1);g.fillStyle='#200';g.fillRect(2,11,12,3);g.fillStyle='#ddd';for(let i=2;i<14;i+=2)g.fillRect(i,11,1,1)}
+  else{g.fillStyle='#1a1410';g.fillRect(4,6,2,2);g.fillRect(10,6,2,2);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(3,5,4,1);g.fillRect(9,5,4,1);g.fillStyle='#6a3a30';g.fillRect(6,11,4,1)}})}
+const PRE={
+  trucker:{shirt:0x5a4a3a,pants:0x2a2a35,skin:'#c89a7a',hair:0x2a1a10,voice:115,name:'Водитель'},
+  woman:{shirt:0x7a2840,pants:0x303040,skin:'#dab494',hair:0x6a3a1a,long:true,voice:220,name:'Женщина'},
+  pale:{shirt:0x0e0e10,pants:0x08080a,skin:'#dcdfdc',hair:0x050505,tall:1.2,face:'void',voice:62,name:'???'},
+  palych:{shirt:0x4a3a2a,pants:0x2a2a2a,skin:'#c8a088',hair:0x9a9a96,voice:140,name:'Палыч'},
+  shade:{shirt:0x101012,pants:0x0a0a0c,skin:'#8a8e8a',hair:0x050505,tall:1.15,face:'void',voice:60,name:'???'},
+  double:{shirt:0x2a4a7a,pants:0x22242a,skin:'#c8b8a8',hair:0x2a2018,face:'void',voice:90,name:'???'},
+  newbie:{shirt:0x6a7a4a,pants:0x2a2a35,skin:'#d8b8a0',hair:0x4a2a10,voice:160,name:'Сменщик'},
+  nosov:{shirt:0x2a4a7a,pants:0x22242a,skin:'#b8bcb4',hair:0x3a2a1a,voice:125,name:'Носов'},
+  forest:{shirt:0x3a4030,pants:0x2a2a20,skin:'#bab2a2',hair:0x3a3a30,tall:1.08,face:'smile',voice:72,name:'Покупатель'}};
+function makeNPC(pr,x,z){
+  const g=new THREE.Group(),sk=new THREE.Color(pr.skin),skM=L({color:sk}),sh=L({color:pr.shirt}),pa=L({color:pr.pants});
+  const legs=[],arms=[];
+  for(const s of [-1,1]){const lp=new THREE.Group();lp.position.set(s*0.12,0.85,0);box(0.18,0.85,0.2,0,-0.425,0,pa,false,lp);g.add(lp);legs.push(lp);
+    const ap=new THREE.Group();ap.position.set(s*0.33,1.5,0);box(0.13,pr.tall>1.1?0.85:0.62,0.15,0,pr.tall>1.1?-0.42:-0.31,0,sh,false,ap);g.add(ap);arms.push(ap)}
+  box(0.52,0.68,0.28,0,1.2,0,sh,false,g);
+  const fc=document.createElement('canvas');fc.width=fc.height=16;const ft=new THREE.CanvasTexture(fc);ft.magFilter=ft.minFilter=THREE.NearestFilter;const fm=L({map:ft});box(0.3,0.33,0.3,0,1.73,0,[skM,skM,skM,skM,fm,skM],false,g);
+  const hm=L({color:pr.hair});box(0.32,0.08,0.32,0,1.92,0,hm,false,g);if(pr.long)box(0.32,0.4,0.06,0,1.7,-0.16,hm,false,g);
+  g.scale.set(1,pr.tall||1,1);g.position.set(x,0,z);scene.add(g);
+  const n={g,pr,legs,arms,path:[],speed:1.3,ph:0,look:false,fc,ft,kind:pr.face||'normal',expr:'neutral',talking:false,blinkT:2+Math.random()*3,sig:''};drawFace(n);npcs.push(n);return n}
+function drawFace(n){const blink=n.blinkT<0.13&&n.kind!=='monster',mo=n.talking&&Math.floor(gt*8)%2===0;
+  const sig=n.kind+n.expr+blink+mo+(n.kind==='monster'?Math.floor(gt*10):'');if(sig===n.sig)return;n.sig=sig;
+  const g=n.fc.getContext('2d'),K=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},k=n.kind,e=n.expr;
+  if(k==='monster'){K('#d4d6d2',0,0,16,16);const j=()=>Math.random()<0.3?1:0;K('#000',2+j(),2,4,6);K('#000',10-j(),2,4,6);K('#f22',3+j(),5,1,1);K('#f22',12-j(),5,1,1);K('#200',1,9,14,6);for(let i=1;i<15;i+=2){K('#e8e8e0',i,9,1,2);K('#e8e8e0',i+1,13,1,2)}K('#000',4,11,8,2);n.ft.needsUpdate=true;return}
+  K(n.pr.skin,0,0,16,16);
+  if(k==='void'){K('#000',3,5,3,4);K('#000',10,5,3,4);K('#000',4,12,8,mo?2:1);n.ft.needsUpdate=true;return}
+  const wrong=e==='wrong',br='rgba(0,0,0,.45)';
+  if(e==='scared'){K(br,3,3,4,1);K(br,9,3,4,1)}else if(e==='sad'){K(br,3,5,2,1);K(br,5,4,2,1);K(br,9,4,2,1);K(br,11,5,2,1)}else if(wrong){K(br,3,4,2,1);K(br,5,5,2,1);K(br,9,5,2,1);K(br,11,4,2,1)}else{K(br,3,5,4,1);K(br,9,5,4,1)}
+  if(blink){K('#1a1410',3,7,4,1);K('#1a1410',9,7,4,1)}
+  else if(wrong){K('#000',3,6,3,3);K('#000',10,6,3,3)}
+  else if(e==='scared'){K('#eee',3,6,3,3);K('#eee',10,6,3,3);K('#1a1410',4,7,1,1);K('#1a1410',11,7,1,1)}
+  else if(k==='smile'){K('#fff',4,6,2,2);K('#fff',10,6,2,2);K('#000',5,7,1,1);K('#000',10,7,1,1)}
+  else{K('#eee',4,6,2,2);K('#eee',10,6,2,2);K('#1a1410',5,6,1,2);K('#1a1410',10,6,1,2)}
+  const m='#5a2a24';
+  if(wrong||k==='smile'){K('#200',2,11,12,mo?3:2);for(let i=2;i<14;i+=2)K('#ddd',i,11,1,1)}
+  else if(mo)K('#3a1410',6,11,4,2);
+  else if(e==='sad'||e==='scared'){K(m,5,12,1,1);K(m,6,11,4,1);K(m,10,12,1,1)}
+  else K(m,6,11,4,1);
+  n.ft.needsUpdate=true}
+function removeNPC(n){scene.remove(n.g);npcs.splice(npcs.indexOf(n),1)}
+function updNPC(n,dt){
+  let moving=false;
+  if(n.path.length){const [tx,tz]=n.path[0],dx=tx-n.g.position.x,dz=tz-n.g.position.z,d=Math.hypot(dx,dz);
+    if(d<0.08)n.path.shift();else{moving=true;const s=Math.min(d,n.speed*dt);n.g.position.x+=dx/d*s;n.g.position.z+=dz/d*s;turnTo(n,Math.atan2(dx,dz),dt)}}
+  else if(n.look){turnTo(n,Math.atan2(pl.x-n.g.position.x,pl.z-n.g.position.z),dt)}
+  else if(n.faceDir!==undefined)turnTo(n,n.faceDir,dt);
+  if(moving){n.ph+=dt*n.speed*5;}else n.ph*=0.8;
+  n.blinkT-=dt;if(n.blinkT<0)n.blinkT=2.5+Math.random()*3;drawFace(n);
+  if(n.pr.tall>1.1&&!n.revealed){const inDoor=Math.abs(n.g.position.x)<1&&Math.abs(n.g.position.z-4)<0.9;const ty=inDoor?0.92:n.pr.tall;n.g.scale.y+=(ty-n.g.scale.y)*Math.min(1,dt*8)}
+  const sw=Math.sin(n.ph)*0.55*(moving?1:0);n.legs[0].rotation.x=sw;n.legs[1].rotation.x=-sw;n.arms[0].rotation.x=-sw*0.7;n.arms[1].rotation.x=sw*0.7;if(n.wave)n.arms[1].rotation.z=2.5+Math.sin(gt*5)*0.35;
+}
+function turnTo(n,a,dt){let d=a-n.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));n.g.rotation.y+=d*Math.min(1,dt*6)}
+
+// ================= AUDIO =================
+let AC=null,master,nbuf,staticG,buzzG,windG;
+function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  master=AC.createGain();master.gain.value=0.9;master.connect(AC.destination);
+  nbuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const loop=(type,f,q,v)=>{const s=AC.createBufferSource();s.buffer=nbuf;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=AC.createGain();g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(master);s.start();return g};
+  windG=loop('lowpass',350,0,0.05);staticG=loop('bandpass',2300,0.6,0);
+  const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=120;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;buzzG=AC.createGain();buzzG.gain.value=0;o.connect(lp);lp.connect(buzzG);buzzG.connect(master);o.start();
+  for(const c of cars)if(!c.engine)c.engine=engineSnd()}
+function engineSnd(){if(!AC)return null;const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=40;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=200;const g=AC.createGain();g.gain.value=0;o.connect(f);f.connect(g);g.connect(master);o.start();return {o,g}}
+function tn(f,dur,type,vol,slide,dl){if(!AC)return;const n=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,n);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*slide),n+dur);g.gain.setValueAtTime(0.0001,AC.currentTime);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(0.0001,n+dur);o.connect(g);g.connect(master);o.start(n);o.stop(n+dur+0.05)}
+function nz(dur,vol,f,type,dl){if(!AC)return;const n=AC.currentTime+(dl||0),s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nbuf;fl.type=type||'lowpass';fl.frequency.value=f;g.gain.setValueAtTime(0.0001,AC.currentTime);g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(0.0001,n+dur);s.connect(fl);fl.connect(g);g.connect(master);s.start(n,Math.random());s.stop(n+dur+0.05)}
+const S={
+  bell:()=>{tn(1760,0.9,'sine',0.07);tn(2350,0.7,'sine',0.05,0,0.06)},
+  honk:()=>{tn(370,0.4,'square',0.07);tn(466,0.4,'square',0.05)},
+  knock:()=>{for(let i=0;i<3;i++){nz(0.08,0.55,260,'lowpass',i*0.3);tn(85,0.1,'sine',0.4,0.6,i*0.3)}},
+  ring:v=>{for(const j of [0,0.45]){tn(440,0.4,'sine',v,0,j);tn(480,0.4,'sine',v,0,j)}},
+  click:()=>tn(1300,0.03,'square',0.05),
+  sw:()=>{nz(0.05,0.3,2000,'highpass');tn(70,0.2,'sine',0.35)},
+  step:(inside)=>nz(0.08,0.14,inside?700:320),
+  pump:()=>tn(95,0.25,'sawtooth',0.03),
+  scream:()=>{tn(900,1.4,'sawtooth',0.32,0.2);tn(1300,1.1,'square',0.16,0.3);nz(1.4,0.6,3000,'highpass');nz(0.7,0.7,200)},
+  whisper:()=>nz(1.4,0.09,1400,'bandpass'),
+  chirp:v=>{for(let i=0;i<3;i++)tn(4300,0.04,'sine',v,0,i*0.09)},
+  voice:b=>tn(b*(0.8+Math.random()*0.5),0.07,'square',0.022),
+  sting:()=>{tn(55,2.5,'sawtooth',0.12,0.8);tn(58,2.5,'sawtooth',0.1,0.8);nz(2,0.15,400)}};
+
+// ================= PLAYER / INPUT =================
+const pl={x:2.5,z:7.8,yaw:0,pitch:0,stepD:0};
+let night=1,camMode=0,fdt=0.016;
+let keys={},locked=false,hadLock=false,st='menu',gt=0,paperOpen=false,lastPaper=null;
+function isInside(x,z){return x>-8&&x<8&&z>4&&z<12}
+function inLight(x,z){if(isInside(x,z))return true;if(x>-1.8&&x<1.8&&z>-2.6&&z<4.4)return true;return z>-10&&z<-2&&x<6.6&&x>(F.halfDark?0:-6.6)}
+function lock(){try{const p=cv.requestPointerLock&&cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(locked)hadLock=true;else if(st==='play'&&hadLock){st='pause';$('pause').hidden=false}});
+addEventListener('mousemove',e=>{if(locked&&st==='play'&&!paperOpen&&!camMode){pl.yaw-=e.movementX*0.0024;pl.pitch=Math.max(-1.3,Math.min(1.3,pl.pitch-e.movementY*0.0024))}});
+addEventListener('keydown',e=>{
+  if(e.repeat){keys[e.code]=true;return}keys[e.code]=true;
+  if((e.code==='Enter'||e.code==='NumpadEnter')&&!(document.activeElement&&document.activeElement.tagName==='BUTTON')){e.preventDefault();toggleFS();return}
+  if(st!=='play')return;
+  if(e.code==='KeyE'){if(paperOpen){closePaper();return}if(camMode){camMode=0;S.click();return}if(target&&!target.hold)target.act()}
+  if(e.code==='KeyR'&&F.rulesRead&&!paperOpen)openPaper(curRules());
+  if(e.code==='KeyF'&&F.hasLight){F.torch=!F.torch;S.click()}
+  if(e.code==='Space'){e.preventDefault();skipSub=true}
+  const m=e.code.match(/^(Digit|Numpad)([1-3])$/);if(m&&choiceCb)pickChoice(+m[2]-1);else if(m&&camMode){camMode=+m[2];S.click()}
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{keys={}});
+cv.addEventListener('click',()=>{if(st==='play'&&!locked)lock()});
+function collide(x,z){const r=0.28;for(const c of colliders){if(c.n2&&night<2)continue;if(c.dyn&&!(door.locked||door.ang<0.6))continue;if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)return true}return false}
+
+// fullscreen
+const fsEl=$('wrap');const isFS=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function enterFS(){if(isFS())return;try{const f=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen;const r=f&&f.call(fsEl);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function toggleFS(){if(isFS()){try{const f=document.exitFullscreen||document.webkitExitFullscreen;const r=f&&f.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}}else{enterFS();if(st==='play')setTimeout(lock,150)}}
+const syncFS=()=>{$('fsBtn').textContent=isFS()?'⛶ ОКНО':'⛶ ЭКРАН';fit()};document.addEventListener('fullscreenchange',syncFS);document.addEventListener('webkitfullscreenchange',syncFS);
+$('fsBtn').onclick=e=>{e.stopPropagation();toggleFS();e.currentTarget.blur()};
+
+// ================= UI =================
+let clockMin=23*60,clockRate=0.5,taskTxt='',toastT=0;
+function setClock(h,m){const v=(h<12?h+24:h)*60+m;if(v>clockMin)clockMin=v}
+function setTask(t){taskTxt=t;$('task').textContent=t}
+function toast(t,d){$('toast').textContent=t;$('toast').style.opacity=1;toastT=d||3}
+const RULES=`<h2>ПРАВИЛА НОЧНОЙ СМЕНЫ</h2>АЗС «Трасса 47», 47-й км.
+
+1. Обслуживай всех, кто приехал с включёнными фарами.
+
+2. Если машина заехала с ВЫКЛЮЧЕННЫМИ фарами — запри дверь. Не выходи. Не открывай, что бы ни говорили и как бы ни стучали. Они уедут.
+
+3. Если покупатель просит то, чего нет на наших полках, ответь «У нас такого нет». Больше ничего не говори.
+
+4. После трёх часов ночи телефон не бери. Я после трёх не звоню.
+
+5. Не уходи в лес. Ни за кем.
+
+— Палыч`;
+const RULES2=RULES+`
+
+<h2>ДОПОЛНЕНИЕ</h2>7. За кассой теперь монитор камеры. Если покупателя у кассы НЕ ВИДНО на мониторе — не смотри на него. Отвернись к стене и жди, пока он уйдёт и прозвенит колокольчик.
+
+8. Если отключат свет — сразу заводи генератор в подсобке. В темноте свети фонарём на то, что видишь. Пока на него светишь, оно не двигается.
+
+P.S. Шестое правило не ищи.`;
+const SCRAP=`<h2>КЛОЧОК СТРАНИЦЫ</h2>…6. Палыч умер прошлой зимой. Если он позвонит — не бери трубку. Если он приедет — не смотри на н…
+
+(дальше оторвано)`;
+const RULES3=RULES2+`
+
+<h2>ДОПОЛНЕНИЕ 2</h2>9. В тумане выходи только туда, где светло: под навес и по дорожке между жёлтыми линиями. Шаг в туман — и тебя не найдут.
+
+10. Если за спиной шаги, а в зале никого — не оборачивайся, пока не стихнут. Что бы ни шептали.
+
+— Н.`;
+const PAGES=`<h2>СТРАНИЦЫ НОСОВА</h2>…станция держит их снаружи. Пока горит свет и работает касса, они не войдут без приглашения. Никого не приглашай остаться. Особенно после двух.
+
+…они повторяют тех, кого видели. Голоса, лица, машины. Поэтому водитель приезжает снова и снова. Настоящий давно в лесу.
+
+…чтобы уйти, нужно отработать пять ночей и не нарушить ни одного правила. Утром придёт новый сменщик. Я нарушил одно. Поэтому я теперь здесь насовсем.`;
+const RULES4=RULES3+`
+
+<h2>ДОПОЛНЕНИЕ 3</h2>11. Если звякнул колокольчик, а в зале пусто — посмотри в камеру. Если у кассы на экране кто-то стоит — не подходи к нему и не выходи в зал, пока он не уйдёт с экрана.
+
+12. Если касса сама погаснет — иди в подсобку, выключи фонарь и жди колокольчика. Не свети и не выходи.
+
+Пароль на эту ночь: «сорок седьмой». Если голос по радио его не скажет — это не я.
+
+— Н.`;
+const RULES5=RULES4.replace(/Пароль на эту ночь[^\n]*\n\n/,'')+`
+
+<h2>ПОСЛЕДНЯЯ ЗАПИСКА</h2>Ты знаешь почти всё. Вот что я вырвал в первую ночь:
+
+6. Палыч умер прошлой зимой. Если он позвонит — не бери трубку. В любое время.
+
+И последнее, о чём я не писал никому:
+
+13. Пока касса работает и ты стоишь за ней — тебя не тронут. Даже он. Если касса погаснет — перезапусти её, не выходя из-за прилавка.
+
+Пароль прежний: «сорок седьмой».
+
+Сегодня ты пишешь правила сам. Тетрадь на столе в подсобке. Пиши только правду.
+
+— Н.`;
+function curRules(){return night>=5?RULES5:night>=4?RULES4:night>=3?RULES3:night>=2?RULES2:RULES}
+const LOG=`<h2>ЖУРНАЛ СМЕНЫ · В. НОСОВ</h2>12 окт. Третий раз приезжала чёрная машина без фар. Не открыл. Стучал до утра. Голос был мой.
+
+19 окт. Мужик из леса опять просил тушёнку. Сказал, что нет. Он улыбнулся. Зубов слишком много.
+
+26 окт. Палыч говорит, Степанов просто уехал. Но его фура до сих пор стоит в лесу, за поворотом. Я видел её из окна подсобки.
+
+2 нояб. Если ты это читаешь, значит, меня уже сменили. Правил на кассе было шесть. Кто-то вырвал последнее.`;
+function openPaper(html){$('sheet').innerHTML=html;$('paper').hidden=false;paperOpen=true;lastPaper=html;tn(300,0.08,'triangle',0.04)}
+function closePaper(){$('paper').hidden=true;paperOpen=false;if([RULES,RULES2,RULES3,RULES4,RULES5].includes(lastPaper))F.rulesClosed=true}
+// subtitles & choices
+let subQueue=Promise.resolve(),skipSub=false,choiceCb=null;
+function showSub(who,txt){$('sub').hidden=false;$('subWho').textContent=who;$('subTxt').textContent=txt;$('choices').innerHTML=''}
+function hideSub(){$('sub').hidden=true}
+function pickChoice(i){const btns=$('choices').children;if(!choiceCb||i>=btns.length)return;const cb=choiceCb;choiceCb=null;$('choices').innerHTML='';tn(500,0.05,'square',0.04);cb(i)}
+
+// ================= INTERACTABLES =================
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const trailerP=V(0,-9,0);
+const inters=[
+  {p:V(2.2,1.05,6.6),r:1.8,label:'Прочитать записку',on:()=>true,act:()=>{F.rulesRead=true;openPaper(curRules())}},
+  {p:V(7.8,1.5,7.6),r:1.8,label:'Снять трубку',on:()=>phone.ringing,act:()=>{phone.picked=true;phone.ringing=false;S.click()}},
+  {p:V(7.8,1.5,11),r:1.8,label:'Включить свет на колонках',on:()=>F.canLights&&!F.lightsOn,act:()=>{F.lightsOn=true;S.sw()}},
+  {p:V(2.4,1.0,11.7),r:1.8,label:'Взять швабру',on:()=>F.canMop&&!F.hasMop&&!F.mopped,act:()=>{F.hasMop=true;mop.visible=false;S.click()}},
+  {p:V(-1.5,0.1,8.3),r:2.2,label:'Вытереть лужу',hold:2.5,on:()=>F.hasMop&&!F.mopped,act:()=>{F.mopped=true;spill.visible=false;mop.visible=true;F.hasMop=false;toast('Чисто.')}},
+  {p:V(1.8,1.2,-6.3),r:2,label:'Заправить машину',hold:4,on:()=>F.needFuel,act:()=>{F.needFuel=false;F.fueled=true;toast('Полный бак.')}},
+  {p:V(3.2,1.2,6.6),r:1.7,label:'Обслужить покупателя',on:()=>F.regWait&&pl.z>6.9,act:()=>{F.regWait=false}},
+  {p:V(4.8,1.17,6.7),r:1.8,label:'Включить радио',on:()=>F.radioTask&&!F.radioOn,act:()=>{F.radioOn=true;S.click()}},
+  {p:V(0.6,1.1,4),r:2.2,label:()=>door.locked?'Отпереть дверь':'Запереть дверь',on:()=>door.ang<0.5,act:()=>{door.locked=!door.locked;S.click();tn(180,0.08,'square',0.05)}},
+  {p:V(6.4,0.85,11.55),r:1.8,label:'Читать журнал сменщика',on:()=>!F.writeTask,act:()=>{F.logRead=true;openPaper(LOG)}},
+  {p:V(3.2,1.25,9.0),r:2.0,label:'Смотреть камеры',on:()=>night>=2&&F.power!==false,act:()=>{camMode=1;S.click()}},
+  {p:V(6.9,0.85,11.5),r:1.8,label:'Взять фонарь',on:()=>night>=2&&!F.hasLight,act:()=>{F.hasLight=true;flashItem.visible=false;F.torch=true;toast('Фонарь у тебя. F — вкл/выкл',4);S.click()}},
+  {p:V(3.4,0.9,11.2),r:1.9,label:'Дёрнуть стартер генератора',hold:1.1,on:()=>!!F.blackout,act:()=>{F.pulls=(F.pulls||0)+1;nz(0.5,0.4,300);tn(60,0.6,'sawtooth',0.15,1.6);if(F.pulls<3)toast('Чихнул… Дёрни ещё раз! ('+F.pulls+'/3)',2.5)}},
+  {p:trailerP,r:2.6,label:'Открыть прицеп',on:()=>!!F.trailer,act:()=>{F.trailer=false;F.trailerOpened=true;nz(0.6,0.3,500)}},
+  ...[[4.6,0.1,7.45],[-7.3,1.0,10.96],[0.6,0.3,-6]].map((q,k)=>({p:V(...q),r:2.0,label:'Поднять страницу',on:()=>!!F.pagesTask&&!F['pg'+(k+1)],act:()=>{F['pg'+(k+1)]=true;F.pages=(F.pages||0)+1;F.pgChanged=true;tn(300,0.08,'triangle',0.05);toast('Страница Носова ('+F.pages+'/3)',2.5)}})),
+  {p:V(6.0,0.85,11.6),r:1.8,label:'Написать правила для сменщика',on:()=>!!F.writeTask,act:()=>openWrite()},
+  {p:V(3.2,1.2,6.6),r:1.8,label:'Перезапустить кассу',hold:1.5,on:()=>!!F.regOff&&night>=5,act:()=>{F.regOff=false;tn(600,0.2,'square',0.05);tn(900,0.2,'square',0.05,0,0.15)}},
+  {p:V(7.85,1.5,10.3),r:1.8,label:()=>F.hallOff?'Включить свет в зале':'Выключить свет в зале',on:()=>night>=4,act:()=>{F.hallOff=!F.hallOff;S.sw()}},
+  {p:V(1.8,1.2,-6.3),r:2.2,label:'Нажать аварийную кнопку',on:()=>!!F.alarm,act:()=>{F.alarm=false;S.click()}}];
+let target=null,holdP=0;
+const phone={ringing:false,picked:false,t:0};
+
+// ================= SCRIPT ENGINE =================
+let F={},runId=0,waiters=[],hazards=[],stageIdx=0;const ABORT={abort:1};
+function mkCtx(id){const ok=()=>{if(id!==runId)throw ABORT};
+  const C={
+    wait:s=>new Promise(r=>{const t0=gt;waiters.push({f:()=>gt-t0>=s,r})}).then(ok),
+    until:f=>new Promise(r=>waiters.push({f,r})).then(ok),
+    say:(who,txt,voice)=>{const sp=npcs.find(q=>q.pr.name===who);if(sp)sp.talking=true;return new Promise(r=>{showSub(who,'');skipSub=false;let i=0;const dur=Math.max(2.4,txt.length*0.055);const t0=gt;
+      waiters.push({f:()=>{const n=Math.min(txt.length,Math.floor((gt-t0)*40));if(n>i){if(voice&&n%3===0)S.voice(voice);i=n;$('subTxt').textContent=txt.slice(0,n)}if(skipSub&&gt-t0>0.25){skipSub=false;if(i<txt.length){t0x();}else return true}return gt-t0>=dur+0.6},r});
+      function t0x(){i=txt.length;$('subTxt').textContent=txt}}).then(()=>{if(sp)sp.talking=false;ok();hideSub()})},
+    choose:opts=>new Promise(r=>{$('sub').hidden=false;$('subWho').textContent='Ты';$('subTxt').textContent='';const ch=$('choices');ch.innerHTML='';
+      opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+o;b.onclick=()=>pickChoice(i);ch.appendChild(b)});choiceCb=r}).then(i=>{ok();hideSub();return i}),
+    walk:(n,pts,sp)=>{if(sp)n.speed=sp;n.path=pts.slice();return C.until(()=>!n.path.length)},
+    drive:(c,pts,sp)=>{if(sp)c.speed=sp;c.path=pts.slice();return C.until(()=>!c.path.length)}};
+  return C}
+async function enterStore(C,n,knockLines){n.look=false;await C.walk(n,[[0,2.9]]);let li=0;
+  while(door.locked){S.knock();n.look=true;if(knockLines&&li<knockLines.length)C.say(n.pr.name,knockLines[li++],n.pr.voice).catch(()=>{});await C.wait(5)}
+  n.look=false;await C.walk(n,[[0,4.9],[3.5,5.6]]);n.look=true}
+async function exitStore(C,n,pts){n.look=false;await C.walk(n,[[0,4.9]]);while(door.locked){S.knock();n.look=true;await C.wait(4)}n.look=false;await C.walk(n,[[0,2.9],...pts])}
+const IN=[[-90,-21.5],[-16,-21.5],[-9,-12],[-4,-8.3],[1,-8.3]],OUT=[[7,-8.3],[12,-13],[16,-18.5],[90,-18.5]];
+const TOCAR=[[-3.6,-4.6],[-3.6,-7.1],[0.3,-7.1]],FROMCAR=[[-3.6,-7.1],[-3.6,-4.6]];
+
+const N1=[
+async C=>{ // 0: arrival
+  setTask('Осмотрись. На прилавке лежит записка');
+  await C.until(()=>F.rulesClosed);await C.wait(1.5);
+  phone.ringing=true;setTask('Звонит телефон на стене');await C.until(()=>phone.picked);
+  const B=(t)=>C.say('Палыч (телефон)',t,140);
+  await B('Алло. Новенький? Хорошо. Я Палыч, хозяин.');
+  await B('Свет на колонках включается в подсобке. Щиток справа. Включи сразу, клиенты темноты не любят.');
+  await B('У полок опять натекло. Швабра там же, в подсобке.');
+  await B('Правила прочитал? Прочитай ещё раз. Внимательно.');
+  await B('Всё. До утра. И не геройствуй.');
+  F.canLights=true;setTask('Включи свет на колонках: щиток в подсобке');await C.until(()=>F.lightsOn);
+  F.canMop=true;setTask('Возьми швабру в подсобке и вытри лужу у полок');await C.until(()=>F.mopped);
+},
+async C=>{ // 1: first customer
+  setClock(23,35);setTask('Жди клиентов');await C.wait(5);
+  const car=makeCar(0x8a2420,true);car.g.position.set(-90,0,-21.5);await C.drive(car,IN,10);S.honk();
+  F.needFuel=true;setTask('Заправь машину у колонки');await C.until(()=>F.fueled);F.fueled=false;car.on=false;
+  const n=makeNPC(PRE.trucker,0.3,-7.1);await C.walk(n,[...FROMCAR],1.4);setTask('Покупатель идёт в магазин');
+  await enterStore(C,n,['Эй! Открыто?','Хозяин, открывай!']);
+  F.regWait=true;setTask('Обслужи покупателя за кассой');await C.until(()=>!F.regWait);setTask('');
+  const s=t=>C.say('Водитель',t,115);
+  await s('Вечер добрый. За бензин, и кофе ещё. Покрепче.');
+  n.expr='sad';await s('Глушь у вас. Слыхал, тут дальнобойщик пропал? Третий за осень.');n.expr='neutral';
+  const k=await C.choose(['Первый раз слышу.','Я тут первую ночь.']);
+  await s(k?'Первую? Ну, удачи тебе. Ты это… ночью на трассу не выходи.':'Ну-ну. Ты это… ночью на трассу не выходи.');
+  await exitStore(C,n,TOCAR);removeNPC(n);car.on=true;await C.drive(car,OUT,10);removeCar(car);
+},
+async C=>{ // 2: radio + second customer
+  setClock(0,40);F.radioTask=true;setTask('Скучно. Включи радио на прилавке');await C.until(()=>F.radioOn);setTask('');F.radioPlaying=true;
+  const R=t=>C.say('Радио',t);
+  await R('…передаём сводку. На трассе Р-47 продолжаются поиски водителя грузовика Геннадия Степанова.');
+  await R('Последний раз его видели на заправке у сорок седьмого километра.');
+  await R('Полиция просит водителей не останавливаться на обочинах в ночное время и не…');
+  F.staticBurst=1.5;await R('…не отвечать, если вас позовут по имени…');
+  F.radioPlaying=false;F.radioTask=false;toast('Радио захрипело и замолчало.');
+  await C.wait(6);
+  const car=makeCar(0x2a4a7a,true);car.g.position.set(-90,0,-21.5);await C.drive(car,IN,9);car.on=false;
+  const n=makeNPC(PRE.woman,0.3,-7.1);await C.walk(n,[...FROMCAR],1.4);setTask('Ещё покупатель');
+  await enterStore(C,n,['Здравствуйте? Вы работаете?']);
+  F.regWait=true;setTask('Обслужи покупателя за кассой');await C.until(()=>!F.regWait);setTask('');
+  const s=t=>C.say('Женщина',t,220);
+  await s('Мне воды и спичек, пожалуйста.');
+  const k=await C.choose(['Вот, держите. С вас сто пятьдесят.','У нас такого нет.']);
+  if(k===1){await s('Как нет? Вон же они, на полке… Ладно, сама возьму. Странный вы.');F.rude=true}
+  n.expr='scared';await s('Слушайте. Там у леса мужик стоит. Пешком, без машины, в старом ватнике. Я его чуть не сбила.');
+  await s('Стоит у деревьев и улыбается. Странный какой-то. Если зайдёт, вы с ним поосторожнее.');
+  await exitStore(C,n,TOCAR);removeNPC(n);car.on=true;await C.drive(car,OUT,10);removeCar(car);
+},
+async C=>{ // 3: car without lights
+  setClock(2,44);setTask('Тихо. Слишком тихо');await C.wait(7);
+  const car=makeCar(0x6a6e6a,false,true);car.g.position.set(-90,0,-21.5);
+  F.flick=3;F.staticBurst=2;S.sting();
+  await C.drive(car,IN,7);car.on=false;setTask('К колонке подкатила машина. Фары не горят');
+  await C.wait(3);
+  const m=makeNPC(PRE.pale,0.3,-7.1);m.speed=1.5;await C.walk(m,[...FROMCAR]);
+  hazards.push(()=>{if(Math.hypot(m.g.position.x-pl.x,m.g.position.z-pl.z)<0.75)die('r2')});
+  const lines=night>=4?['Завтра.','Завтра ты сам мне откроешь.','Я подожду.','Я всегда жду.']:['Откройте. Мне только позвонить.','Пожалуйста. Здесь очень холодно.','Я знаю, что вы там.','ОТКРОЙ.'];let li=0,winT=0,knockT=0,entering=false;const WIN=[-2.6,3.25];
+  while(true){await C.wait(0.15);
+    const out=!isInside(pl.x,pl.z),mIn=isInside(m.g.position.x,m.g.position.z);
+    if(out||mIn){m.kind='monster';m.speed=out?2.1:1.8;m.path=[[pl.x,pl.z]];continue}
+    if(!door.locked){m.speed=1.8;if(Math.hypot(m.g.position.x,m.g.position.z-2.9)<0.45)entering=true;m.path=entering?[[0,5.2]]:[[0,2.9]];continue}
+    entering=false;
+    if(Math.hypot(m.g.position.x-WIN[0],m.g.position.z-WIN[1])>0.2){m.speed=1.5;m.path=[WIN];continue}
+    m.path=[];m.look=true;winT+=0.15;knockT-=0.15;
+    if(knockT<=0){S.knock();if(li<lines.length)C.say('Голос за стеклом',lines[li++],62).catch(()=>{});knockT=5.5}
+    if(winT>24)break}
+  hazards.length=0;m.look=false;F.flick=1;await C.walk(m,[...TOCAR],1.3);removeNPC(m);
+  car.on=true;await C.drive(car,OUT,6);removeCar(car);
+  toast('Машина уехала. Фары так и не загорелись.',4);
+},
+async C=>{ // 4: man from the forest
+  setClock(3,22);setTask(door.locked?'Можно отпереть дверь':'Жди клиентов');await C.wait(8);
+  const n=makeNPC(PRE.forest,-26,-2);setTask('Кто-то вышел из леса');S.whisper();
+  await C.walk(n,[[-8,0.5],[0,2.9]],1.05);
+  await enterStore(C,n,['Откройте.','Мне. Нужно. Купить.']);
+  F.regWait=true;setTask('Обслужи покупателя за кассой');await C.until(()=>!F.regWait);setTask('');
+  const s=t=>C.say('Покупатель',t,72);
+  await s('Две банки тушёнки.');
+  await s('И батарейки. Для фонаря. Мне далеко идти.');
+  const k=await C.choose(['У нас такого нет.','Сейчас гляну на складе.','Тушёнки нет. А батарейки вот, возьмите.']);
+  if(k!==0){n.expr='wrong';await s('Пойдём. Вместе поищем.');reveal(n,'r3');return}
+  await C.wait(2.5);n.expr='sad';await s('…Жаль.');
+  await exitStore(C,n,[[-8,0.5],[-30,-2]]);removeNPC(n);
+},
+async C=>{ // 5: phone after 3
+  setClock(3,56);setTask('Смена скоро кончится');await C.wait(5);
+  phone.ringing=true;phone.picked=false;setTask('Звонит телефон');const t0=gt;
+  await C.until(()=>phone.picked||gt-t0>24);phone.ringing=false;
+  if(phone.picked){await C.say('Голос в трубке','Это Палыч. Выйди на трассу. Там человеку плохо.',140);await C.say('Голос в трубке','…Ты же читал правила, да?',60);revealSpawn(0,5,'r4');return}
+  toast('Телефон замолчал.');
+},
+async C=>{ // 6: dawn
+  setClock(4,6);setTask('Дождись рассвета');F.dawnFrom=clockMin;clockRate=3;
+  const w=makeNPC(PRE.forest,-21,-7);w.look=true;
+  await C.until(()=>clockMin>=30*60);clockRate=0.5;removeNPC(w);
+  finish();
+}];
+function lookAt(n,th){if(camMode||paperOpen)return false;const v=new THREE.Vector3(n.g.position.x,1.45*(n.pr.tall||1),n.g.position.z).sub(cam.position);const d=v.length();v.normalize();const dir=new THREE.Vector3();cam.getWorldDirection(dir);return d<14&&v.dot(dir)>th}
+function hideGhosts(h){for(const n of npcs){if(n.ghost)n.g.visible=!h;if(n.camOnly)n.g.visible=h}}
+async function camCheck(C){F.camSeen=false;setTask('Посмотри на покупателя через монитор (за спиной)');await C.until(()=>F.camSeen);setTask('Обслужи покупателя за кассой');F.regWait=true;await C.until(()=>!F.regWait);setTask('')}
+async function ghostVisit(C,n,lines,who){
+  F.camSeen=false;setTask('Посмотри на покупателя через монитор (за спиной)');const t0=gt;await C.until(()=>F.camSeen||gt-t0>10);setTask('');
+  let lt=0;hazards.push(()=>{if(lookAt(n,0.8)){lt+=fdt;if(lt>0.45)reveal(n,'r7')}else lt=Math.max(0,lt-fdt*0.5)});
+  for(let li=0;li<lines.length;li++){if(li>=2)n.expr='wrong';await C.say(who,lines[li],n.pr.voice);await C.wait(1.6)}n.expr='neutral';
+  n.look=false;await C.walk(n,[[0,4.9]]);
+  if(door.locked){S.bell();hazards.length=0;removeNPC(n);return}
+  await C.walk(n,[[0,3.2]]);hazards.length=0;await C.walk(n,[[0,2.9]])}
+const N2=[
+async C=>{ // 0
+  setTask('На прилавке новая записка');await C.until(()=>F.rulesClosed);await C.wait(1.5);
+  phone.ringing=true;setTask('Звонит телефон на стене');await C.until(()=>phone.picked);
+  const B=t=>C.say('Палыч (телефон)',t,140);
+  await B('Вторая ночь, значит. Молодец. Дополнение видел?');
+  await B('Я камеру поставил. Монитор за кассой, у стенки. Смотри на него почаще.');
+  await B('Фонарь возьми в подсобке, на столе. Свет у нас последнее время шалит.');
+  await B('И это… журнал Носова в подсобке. Выкинь. Не читай.');
+  const k=await C.choose(['Хорошо.','А кто такой Носов?']);
+  await B(k?'Сменщик бывший. Уехал. Всё, работай.':'Вот и хорошо. Всё, работай.');
+  F.canLights=true;setTask('Включи свет на колонках: щиток в подсобке');await C.until(()=>F.lightsOn);
+  setTask('Возьми фонарь на столе в подсобке');await C.until(()=>F.hasLight);
+  setTask('Проверь камеры: монитор за кассой, у стены');F.camSeen=false;await C.until(()=>F.camSeen);
+  await C.until(()=>!camMode);toast('Три камеры: касса, колонки, трасса.',3);
+},
+async C=>{ // 1 trucker again
+  setClock(23,40);setTask('Жди клиентов');await C.wait(5);
+  const car=makeCar(0x8a2420,true);car.g.position.set(-90,0,-21.5);await C.drive(car,IN,10);S.honk();
+  F.needFuel=true;setTask('Заправь машину у колонки');await C.until(()=>F.fueled);F.fueled=false;car.on=false;
+  const n=makeNPC(PRE.trucker,0.3,-7.1);await C.walk(n,[...FROMCAR],1.4);setTask('Покупатель идёт в магазин');
+  await enterStore(C,n,['Эй, открывай!']);
+  await camCheck(C);
+  const s=t=>C.say('Водитель',t,115);
+  await s('Опять ты. Живой, значит. Это хорошо.');
+  n.expr='scared';await s('Я по дороге фуру видел. Степанова фуру. Едет сама по себе, а в кабине никого.');
+  const k=await C.choose(['Показалось.','Где ты её видел?']);
+  await s(k?'Да в километре отсюда. В вашу сторону шла.':'Может, и показалось. Я третью ночь не сплю.');
+  await s('Если заедет — заправь и не лезь. Целее будешь.');
+  await exitStore(C,n,TOCAR);removeNPC(n);car.on=true;await C.drive(car,OUT,10);removeCar(car);
+},
+async C=>{ // 2 empty truck
+  setClock(0,35);setTask('Жди клиентов');await C.wait(5);
+  const car=makeCar(0x6a2a1a,true,false,true);car.g.position.set(-90,0,-21.5);F.truck=car;
+  await C.drive(car,IN,8);
+  setTask('Фура. Заправь её');F.needFuel=true;let ht=0;
+  await C.until(()=>{ht-=fdt;if(ht<=0){S.honk();ht=7}return F.fueled});F.fueled=false;car.on=false;
+  setTask('');await C.wait(1);S.knock();await C.say('Из прицепа','…помогите…',90);
+  F.trailer=true;setTask('Кто-то стучит в прицеп');const t0=gt;let kt=3;
+  await C.until(()=>{kt-=fdt;if(kt<=0){S.knock();kt=4}return F.trailerOpened||gt-t0>30||(isInside(pl.x,pl.z)&&gt-t0>4)});
+  F.trailer=false;setTask('');
+  if(F.trailerOpened){F.flick=2;F.staticBurst=1;S.sting();toast('Внутри пусто. Только клочок бумаги на полу.',4);await C.wait(1.2);F.scrap=true;openPaper(SCRAP);await C.until(()=>!paperOpen)}
+  else toast('Стук прекратился.',3);
+  await C.wait(1.5);car.on=true;S.honk();await C.drive(car,OUT,8);removeCar(car);F.truck=null;
+},
+async C=>{ // 3 ghost woman
+  setClock(1,40);setTask('Жди клиентов');await C.wait(6);
+  const n=makeNPC(PRE.woman,-4,-17);n.ghost=true;S.whisper();setTask('С дороги идёт женщина. Без машины');
+  await C.walk(n,[[-3.6,-4.6],[0,2.9]],1.1);
+  await enterStore(C,n,['Пустите. Пожалуйста. Мне холодно.']);
+  await ghostVisit(C,n,['Мне воды. И спичек. Как в прошлый раз.','Вы меня помните? Я тут вчера была.','Почему вы не смотрите на меня?','Я же здесь. Посмотрите на меня.','…Ладно.'],'Женщина');
+  if(npcs.includes(n)){await C.walk(n,[[-3.6,-4.6],[-4,-17]]);removeNPC(n)}
+},
+async C=>{ // 4 blackout
+  setClock(2,30);setTask('Тихо');await C.wait(6);
+  F.power=false;F.blackout=true;F.pulls=0;camMode=0;nz(0.6,0.5,120);tn(50,0.8,'sine',0.4,0.5);S.sting();
+  setTask('Свет вырубился. Заведи генератор в подсобке');await C.wait(1.5);
+  const m=makeNPC(PRE.pale,-5,8.2);m.speed=1.45;
+  hazards.push(()=>{if(Math.hypot(m.g.position.x-pl.x,m.g.position.z-pl.z)<0.7)die('r8')});let cross=null;
+  while(F.pulls<3){setTask('Заведи генератор в подсобке: рывков '+F.pulls+' из 3 (держи E)');await C.wait(0.1);
+    m.kind=Math.hypot(m.g.position.x-pl.x,m.g.position.z-pl.z)<4?'monster':'void';
+    if(F.torch&&lookAt(m,0.82)){m.path=[];m.g.position.x+=(Math.random()-0.5)*0.03;continue}
+    const pb=pl.x>2&&pl.z>9.5,mb=m.g.position.x>2&&m.g.position.z>9.5;
+    if(pb!==mb){const ent=mb?[4.5,10.1]:[4.5,8.9],ex=mb?[4.5,8.9]:[4.5,10.1];
+      if(!cross||cross.mb!==mb)cross={mb,s:0};if(cross.s===0&&Math.hypot(m.g.position.x-ent[0],m.g.position.z-ent[1])<0.3)cross.s=1;
+      m.path=cross.s?[ex,[pl.x,pl.z]]:[ent,ex,[pl.x,pl.z]]}else{cross=null;m.path=[[pl.x,pl.z]]}}
+  hazards.length=0;F.power=true;F.blackout=false;F.flick=1.5;removeNPC(m);S.sting();tn(45,1.5,'sawtooth',0.1);toast('Генератор завёлся. Там, где оно стояло, никого.',4);setTask('');
+},
+async C=>{ // 5 phone + answering machine
+  setClock(3,12);setTask('Жди');await C.wait(5);phone.ringing=true;phone.picked=false;setTask('Звонит телефон');const t0=gt;
+  await C.until(()=>phone.picked||gt-t0>22);phone.ringing=false;
+  if(phone.picked){await C.say('Голос в трубке','Это Палыч. Выйди на трассу, встреть меня.',140);await C.say('Голос в трубке','…Сейчас ведь уже после трёх, да?',60);revealSpawn(0,5,'r4');return}
+  setTask('');await C.wait(1);S.click();
+  await C.say('Автоответчик','Вы позвонили на АЗС «Трасса 47». Оставьте сообщение после сигнала.',100);tn(1000,0.5,'sine',0.06);await C.wait(1.5);
+  F.staticBurst=1;await C.say('Голос (запись)','…это Носов. Если ты ещё там — не верь Палычу. Он не…',125);
+  F.staticBurst=2;await C.say('Голос (запись)','…шестое правило: Па… …ыч… …ер…',125);
+  toast('Сообщение оборвалось.',3);
+},
+async C=>{ // 6 Palych arrives
+  setClock(4,2);setTask('Скоро рассвет');await C.wait(5);
+  const car=makeCar(0x3a4a2a,true,true);car.g.position.set(-90,0,-21.5);await C.drive(car,IN,8);car.on=false;
+  const n=makeNPC(PRE.palych,0.3,-7.1);n.ghost=true;await C.walk(n,[...FROMCAR],1.3);setTask('Приехал кто-то знакомый');
+  await enterStore(C,n,['Открывай, это я, Палыч.','Ты чего заперся? Открывай.']);
+  await ghostVisit(C,n,['Ну здравствуй, сменщик. Как ночь?','Ты чего отворачиваешься?','Посмотри на меня. Я твой начальник.','ПОСМОТРИ НА МЕНЯ.','…Ладно. Завтра поговорим.'],'Палыч');
+  if(npcs.includes(n)){await C.walk(n,TOCAR);removeNPC(n)}
+  car.on=true;await C.drive(car,OUT,9);removeCar(car);
+},
+async C=>{ // 7 dawn
+  setClock(4,30);setTask('Дождись рассвета');F.dawnFrom=clockMin;clockRate=3;
+  await C.until(()=>clockMin>=30*60);clockRate=0.5;finish();
+}];
+const N3=[
+async C=>{ // 0
+  setTask('На прилавке снова записка. Почерк другой');await C.until(()=>F.rulesClosed);await C.wait(2);
+  F.radioPlaying=true;F.staticBurst=1;toast('Радио включилось само.',3);
+  const N=t=>C.say('Радио (Носов)',t,125);
+  await N('Новенький? Не бойся. Это Носов. Записки пишу я.');
+  await N('Палыч умер в декабре. То, что звонит его голосом, — не Палыч.');
+  await N('Шестое правило я вырвал сам. Боялся, что ты прочитаешь и сбежишь в первую же ночь.');
+  const k=await C.choose(['Где ты?','Почему я должен тебе верить?']);
+  await N(k?'Не должен. Но ты жив уже две ночи. Значит, правила работают.':'Рядом. Ближе, чем хотелось бы. Объясню позже.');
+  await N('Сегодня будет туман. Включи свет на колонках. И держись света.');
+  F.radioPlaying=false;F.canLights=true;setTask('Включи свет на колонках: щиток в подсобке');await C.until(()=>F.lightsOn);
+},
+async C=>{ // 1 fog + trucker
+  setClock(23,30);F.fog=true;S.sting();toast('С трассы пополз туман.',4);setTask('Туман. Выходи только в свет: под навес и между жёлтыми линиями');await C.wait(8);
+  const car=makeCar(0x8a2420,true);car.g.position.set(-90,0,-21.5);await C.drive(car,IN,9);S.honk();
+  F.needFuel=true;setTask('Заправь машину. Иди по дорожке между жёлтыми линиями');await C.until(()=>F.fueled);F.fueled=false;car.on=false;
+  const n=makeNPC(PRE.trucker,0.3,-7.1);await C.walk(n,[...FROMCAR],1.4);setTask('Покупатель идёт в магазин');
+  await enterStore(C,n,['Открывай, туман же!']);await camCheck(C);
+  const s=t=>C.say('Водитель',t,115);
+  await s('Туман-то какой. Еле вас нашёл.');
+  n.expr='sad';await s('Слушай, странное дело. Я от вас вчера на север уехал. А приехал опять к вам. С юга.');
+  const k=await C.choose(['Может, свернул не туда.','Попробуй другой дорогой.']);
+  await s(k?'Попробую. Третий раз уже пробую.':'Может. Только тут одна дорога.');
+  await exitStore(C,n,TOCAR);removeNPC(n);car.on=true;await C.drive(car,OUT,9);removeCar(car);
+},
+async C=>{ // 2 pages
+  setClock(0,20);setTask('');await C.wait(3);F.radioPlaying=true;
+  const N=t=>C.say('Радио (Носов)',t,125);
+  await N('Это снова я. Когда я понял, как тут всё устроено, я записал. И спрятал страницы.');
+  await N('Одна в холодильнике. Одна на полу под кассой. Одна у колонок, на островке.');
+  await N('Найди их. Тебе надо знать, что будет дальше.');
+  F.radioPlaying=false;F.pagesTask=true;F.pages=F.pages||0;
+  while(F.pages<3){setTask('Найди страницы Носова: '+F.pages+' из 3');F.pgChanged=false;await C.until(()=>F.pgChanged||F.pages>=3)}
+  F.pagesTask=false;setTask('');await C.wait(0.6);openPaper(PAGES);await C.until(()=>!paperOpen);
+},
+async C=>{ // 3 footsteps behind
+  setClock(1,30);setTask('Жди');await C.until(()=>isInside(pl.x,pl.z)&&!camMode);await C.wait(3);
+  setTask('За спиной шаги. В зале никого');nz(1.2,0.07,600,'bandpass');await C.wait(1.2);
+  const y0=pl.yaw;hazards.push(()=>{let d=pl.yaw-y0;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>1.7){const fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw);revealSpawn(Math.max(-7.4,Math.min(7.4,pl.x+fx*2.4)),Math.max(4.6,Math.min(11.4,pl.z+fz*2.4)),'r10')}});
+  const wh=['Обернись.','Это же я. Носов.','Посмотри на меня. Мне холодно.','Обернись!'];
+  for(let i=0;i<16;i++){nz(0.1,0.18+i*0.015,450);if(i%4===2)C.say('Шёпот за спиной',wh[i>>2],60).catch(()=>{});await C.wait(0.75)}
+  await C.wait(2);hazards.length=0;toast('Шаги стихли.',3);setTask('');
+},
+async C=>{ // 4 trucker third time
+  setClock(2,20);setTask('Жди');await C.wait(6);
+  const car=makeCar(0x8a2420,true);car.g.position.set(-90,0,-21.5);await C.drive(car,IN,9);car.on=false;
+  const n=makeNPC(PRE.trucker,0.3,-7.1);await C.walk(n,[...FROMCAR],1.2);setTask('Опять та же машина');
+  await enterStore(C,n,['Это я. Опять.']);await camCheck(C);
+  const s=t=>C.say('Водитель',t,105);
+  n.expr='sad';await s('Опять ты. Опять я.');
+  await s('Пусти переночевать, а? В подсобке, на полу. Не могу больше ехать. Каждый раз — сюда.');
+  const k=await C.choose(['Нельзя. Уезжай.','Ладно, оставайся до утра.']);
+  if(k===1){n.expr='wrong';await s('Спасибо.');reveal(n,'r11');return}
+  await s('Понимаю.');await s('Если завтра опять приеду — не открывай. Это буду уже не я.');
+  await exitStore(C,n,TOCAR);removeNPC(n);car.on=true;await C.drive(car,OUT,9);removeCar(car);
+},
+async C=>{ // 5 phone in Nosov's voice
+  setClock(3,10);setTask('Жди');await C.wait(5);phone.ringing=true;phone.picked=false;setTask('Звонит телефон');const t0=gt;
+  await C.until(()=>phone.picked||gt-t0>22);phone.ringing=false;
+  if(phone.picked){await C.say('Голос в трубке','Это Носов! Слышишь? Выйди к колонке, я тут, в тумане!',125);await C.say('Голос в трубке','…Ну выйди же.',60);revealSpawn(0,5,'r4');return}
+  setTask('');await C.wait(2);F.radioPlaying=true;F.staticBurst=0.6;
+  await C.say('Радио (Носов)','Не взял? Правильно. Я по телефону не звоню. Только по радио.',125);F.radioPlaying=false;
+},
+async C=>{ // 6 alarm, half dark
+  setClock(3,40);setTask('Тихо');await C.wait(5);F.alarm=true;F.halfDark=true;S.sting();
+  setTask('Сирена на колонке! Нажми аварийную кнопку на ПРАВОЙ колонке. Левая половина навеса без света');
+  const figs=[[-7.5,-5],[-3,-11.5],[3.5,-12],[8,-8.5],[-2.6,-0.8]].map(([x,z])=>{const f=makeNPC(PRE.shade,x,z);f.look=true;return f});
+  let bt=0;await C.until(()=>{bt-=fdt;if(bt<=0){tn(880,0.25,'square',0.05);tn(660,0.25,'square',0.05,0,0.3);bt=0.6}return !F.alarm});
+  F.halfDark=false;F.flick=1;figs.forEach(removeNPC);toast('Сирена смолкла. Фигуры в тумане исчезли.',4);setTask('');
+},
+async C=>{ // 7 dawn
+  setClock(4,30);setTask('Дождись рассвета');F.dawnFrom=clockMin;clockRate=3;
+  const n=makeNPC(PRE.nosov,-19,-6);n.look=true;n.wave=true;
+  await C.wait(4);F.radioPlaying=true;
+  await C.say('Радио (Носов)','Видишь меня? У деревьев. Не подходи. Просто помаши в ответ.',125);
+  await C.say('Радио (Носов)','Ещё две ночи. Дальше будет хуже. Но ты справишься.',125);F.radioPlaying=false;
+  await C.until(()=>clockMin>=30*60);clockRate=0.5;removeNPC(n);finish();
+}];
+const N4=[
+async C=>{ // 0
+  setTask('Новая записка. В ней пароль');await C.until(()=>F.rulesClosed);await C.wait(1.5);
+  F.radioPlaying=true;const N=t=>C.say('Радио (Носов)',t,125);
+  await N('Сорок седьмой. Это я. Видишь, пароль работает.');
+  await N('Сегодня они будут притворяться. Мной, водителем. Даже тобой.');
+  await N('Включи свет на колонках. Фонарь возьми, он сегодня понадобится.');
+  F.radioPlaying=false;F.canLights=true;setTask('Включи свет на колонках: щиток в подсобке');await C.until(()=>F.lightsOn);
+  if(!F.hasLight){setTask('Возьми фонарь на столе в подсобке');await C.until(()=>F.hasLight)}
+},
+async C=>{ // 1 trucker copy
+  setClock(23,40);setTask('Жди');await C.wait(5);
+  const car=makeCar(0x8a2420,true);car.g.position.set(-90,0,-21.5);await C.drive(car,IN,9);S.honk();car.on=false;
+  setTask('Опять та же машина. Вчера он сказал: «Если приеду — не открывай. Это буду уже не я»');
+  const n=makeNPC(PRE.trucker,0.3,-7.1);await C.walk(n,[...FROMCAR],1.3);
+  hazards.push(()=>{if(!isInside(pl.x,pl.z)&&Math.hypot(n.g.position.x-pl.x,n.g.position.z-pl.z)<2.2)reveal(n,'cp')});
+  const lines=['Эй! Открывай, это я!','Ты чего? Мне только кофе.','Открой. Мне холодно.','Я же сказал тебе вчера… открыть.','ОТКРОЙ.'];let li=0,t=0,kt=0;const WIN=[1.6,3.25];
+  while(true){await C.wait(0.15);
+    if(isInside(n.g.position.x,n.g.position.z)){reveal(n,'cp');return}
+    if(!door.locked){n.speed=1.4;n.path=(n.g.position.z>2.6&&Math.abs(n.g.position.x)<0.4)?[[0,5.3]]:[[0,2.9],[0,5.3]];continue}
+    if(Math.hypot(n.g.position.x-WIN[0],n.g.position.z-WIN[1])>0.2){n.path=[WIN];continue}
+    n.path=[];n.look=true;t+=0.15;kt-=0.15;if(li>=3)n.expr='wrong';
+    if(kt<=0){S.knock();if(li<lines.length)C.say('Водитель',lines[li++],105).catch(()=>{});kt=5}
+    if(t>26)break}
+  hazards.length=0;n.look=false;n.expr='neutral';await C.walk(n,[...TOCAR],1.2);removeNPC(n);car.on=true;await C.drive(car,OUT,9);removeCar(car);toast('Уехал. Лицо в окне было не его.',4);setTask('');
+},
+async C=>{ // 2 cam-only figure (rule 11)
+  setClock(0,50);setTask('Тихо');await C.wait(6);
+  F.doorKick=1.2;const n=makeNPC(PRE.double,3.5,5.6);n.camOnly=true;n.look=true;
+  setTask('Звякнул колокольчик. В зале никого');await C.wait(1);
+  hazards.push(()=>{if(Math.hypot(n.g.position.x-pl.x,n.g.position.z-pl.z)<1.5)reveal(n,'c11')});
+  const t0=gt;await C.until(()=>gt-t0>24);
+  n.look=false;await C.walk(n,[[0,4.9],[0,2.6]],1.0);hazards.length=0;removeNPC(n);toast('Дверь открылась и закрылась. На экране снова пусто.',4);setTask('');
+},
+async C=>{ // 3 two voices, password
+  setClock(1,50);setTask('');await C.wait(4);F.radioPlaying=true;F.staticBurst=0.5;
+  await C.say('Радио (Носов)','Сорок седьмой. Это я. Быстро: запри дверь и выключи свет в зале. Выключатель в подсобке, рядом со щитком.',125);
+  F.staticBurst=1;await C.say('Радио (Носов)','Не слушай его! Это не я! Выйди к колонкам, я тут, в машине, помоги мне!',125);
+  F.radioPlaying=false;setTask('Два голоса по радио. Кому верить?');
+  const t0=gt;await C.until(()=>(door.locked&&F.hallOff)||!isInside(pl.x,pl.z)||gt-t0>45);
+  if(!isInside(pl.x,pl.z)){revealSpawn(pl.x-Math.sin(pl.yaw)*4,pl.z-Math.cos(pl.yaw)*4,'pw');return}
+  if(!(door.locked&&F.hallOff)){revealSpawn(0,5,'pw');return}
+  setTask('');const f=makeNPC(PRE.shade,-2.6,3.25);f.look=true;S.knock();await C.wait(6);S.knock();await C.wait(5);removeNPC(f);
+  F.radioPlaying=true;await C.say('Радио (Носов)','Сорок седьмой. Молодец. Он ушёл. Можешь включать свет.',125);F.radioPlaying=false;
+  setTask('Включи свет в зале (выключатель в подсобке)');await C.until(()=>!F.hallOff);setTask('');
+},
+async C=>{ // 4 register off, hide (rule 12)
+  setClock(2,40);setTask('Тихо');await C.wait(5);
+  F.regOff=true;tn(400,0.6,'square',0.06,0.3);toast('Касса пискнула и погасла.',3);
+  setTask('Касса погасла! Беги в подсобку, выключи фонарь (F) и жди колокольчика');await C.wait(8);
+  const m=makeNPC(PRE.shade,0,4.9);F.doorKick=1;let lt=0;
+  hazards.push(()=>{const inB=pl.x>2&&pl.z>9.5;if(!inB||Math.hypot(m.g.position.x-pl.x,m.g.position.z-pl.z)<1.0){reveal(m,'c12');return}if(F.torch&&F.hasLight){lt+=fdt;if(lt>1.2)reveal(m,'c12')}else lt=0});
+  for(const q of [[-3,6],[-5,8.3],[-2,9.2],[1,8.2],[3.8,8.4],[4.5,8.8]]){await C.walk(m,[q],1.0);await C.wait(1.2)}
+  m.look=true;await C.wait(4);m.look=false;
+  await C.walk(m,[[1,8.2],[0,4.9],[0,2.6]],1.1);hazards.length=0;removeNPC(m);
+  F.regOff=false;toast('Колокольчик. Касса снова работает.',3);setTask('');
+},
+async C=>{ // 5 Nosov explains
+  setClock(3,20);setTask('');await C.wait(4);F.radioPlaying=true;
+  const N=t=>C.say('Радио (Носов)',t,125);
+  await N('Сорок седьмой. Слушай внимательно, времени мало.');
+  await N('Завтра последняя ночь. Утром после неё приедет сменщик. Новенький, как ты.');
+  await N('Оставь ему правила. Всё, что знаешь. Без них он не продержится, и всё начнётся сначала.');
+  const k=await C.choose(['А что будет с тобой?','Кто такой водитель без фар?']);
+  await N(k?'Первый сменщик. Тот, кто строил эту заправку. Он нарушил все правила разом.':'Со мной уже ничего не будет. Я тут насовсем.');
+  await N('И ещё. Завтра водитель без фар придёт не за сменщиком. За тобой.');
+  F.radioPlaying=false;
+},
+async C=>{ // 6 no-lights car returns
+  setClock(4,0);await N1[3](C);
+},
+async C=>{ // 7 dawn, your double
+  setClock(4,30);setTask('Дождись рассвета');F.dawnFrom=clockMin;clockRate=3;
+  const n=makeNPC(PRE.double,-6,-19);n.look=true;n.wave=true;
+  await C.wait(5);F.radioPlaying=true;F.staticBurst=1;
+  await C.say('Радио','…сорок… …не смотри на него. Это не я. Это ты — если завтра ошибёшься.',125);F.radioPlaying=false;
+  await C.until(()=>clockMin>=30*60);clockRate=0.5;removeNPC(n);finish();
+}];
+const CANDS=[[1,'Машине без фар не открывай. Запри дверь и не выходи.'],[1,'Если просят то, чего нет на полках, — «У нас такого нет». И всё.'],[0,'Если позвонит хозяин — бери трубку, он подскажет.'],[1,'После трёх часов ночи телефон не бери.'],[1,'В лес не ходи. Ни за кем.'],[0,'Если стучат в окно — открой, вдруг человеку плохо.'],[1,'Кого не видно на камере — на того не смотри.'],[1,'Гаснет свет — заводи генератор и свети фонарём на то, что видишь.'],[0,'Если в тумане зовут по имени — иди на голос.'],[1,'В тумане ходи только там, где светло.'],[1,'Шаги за спиной — не оборачивайся.'],[0,'Если у кассы кто-то стоит только на камере — подойди и обслужи.'],[1,'Никого не приглашай остаться на ночь.'],[1,'По радио верь только тому, кто назовёт пароль.'],[0,'Носов врёт. Радио не слушай.']];
+function openWrite(){st='write';try{document.exitPointerLock()}catch(e){}hadLock=false;const W=$('wlist');W.innerHTML='';
+  CANDS.forEach(c=>{const b=document.createElement('button');b.className='wopt';b.setAttribute('aria-pressed','false');b.textContent=c[1];b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));tn(on?500:300,0.04,'square',0.03)};W.appendChild(b)});$('write').hidden=false}
+$('wdone').onclick=()=>{let sc=0;[...$('wlist').children].forEach((b,i)=>{if((b.getAttribute('aria-pressed')==='true')===!!CANDS[i][0])sc++});F.ruleScore=sc;F.written=true;$('write').hidden=true;st='play';lock()};
+function ensureCar(){if(F.firstCar&&cars.includes(F.firstCar))return;const c=makeCar(0x6a6e6a,false,true);c.g.position.set(-6,0,-10.5);c.g.rotation.y=-Math.PI/2;c.on=false;F.firstCar=c}
+const N5=[
+async C=>{ // 0
+  setTask('Последняя записка на кассе');await C.until(()=>F.rulesClosed);await C.wait(1.5);
+  F.radioPlaying=true;const N=t=>C.say('Радио (Носов)',t,125);
+  await N('Сорок седьмой. Последняя ночь. Ты молодец, что дошёл.');
+  await N('Он придёт за тобой. Но правила работают и против него. Просто делай всё как написано.');
+  await N('Включи свет на колонках и возьми фонарь. А потом садись писать.');
+  F.radioPlaying=false;F.canLights=true;setTask('Включи свет на колонках: щиток в подсобке');await C.until(()=>F.lightsOn);
+  if(!F.hasLight){setTask('Возьми фонарь на столе в подсобке');await C.until(()=>F.hasLight)}
+},
+async C=>{ // 1 write rules
+  setClock(23,40);F.writeTask=true;setTask('Возьми красную тетрадь на столе в подсобке и напиши правила для сменщика');
+  await C.until(()=>F.written);F.writeTask=false;setTask('');toast('Тетрадь готова. Утром отдам её сменщику.',3);
+},
+async C=>{ // 2 Palych calls before 3
+  setClock(1,10);setTask('Тихо');await C.wait(5);phone.ringing=true;phone.picked=false;setTask('Звонит телефон. Ещё нет трёх');const t0=gt;
+  await C.until(()=>phone.picked||gt-t0>22);phone.ringing=false;
+  if(phone.picked){await C.say('Палыч (телефон)','Сменщик? Это Палыч. Как ты там? Выйди-ка встреть меня, я на трассе.',140);await C.say('Палыч (телефон)','…Я же умер, да? Ты знал.',60);revealSpawn(0,5,'r6');return}
+  toast('Телефон замолчал. Палыча нет. Палыч не звонит.',4);setTask('');
+},
+async C=>{ // 3 first driver arrives, blackout
+  setClock(2,0);setTask('Тихо. Слишком тихо');await C.wait(5);S.sting();
+  const car=makeCar(0x6a6e6a,false,true);car.g.position.set(-90,0,-21.5);F.firstCar=car;
+  await C.drive(car,[[-90,-21.5],[-16,-21.5],[-6,-12],[-6,-10.5]],6);car.on=false;
+  setTask('Машина без фар. Встала посреди площадки. Никто не выходит');await C.wait(4);
+  await N2[4](C);
+},
+async C=>{ // 4 voice without password
+  setClock(3,0);ensureCar();setTask('');await C.wait(4);
+  const m=makeNPC(PRE.pale,-2.6,3.25);m.look=true;
+  F.radioPlaying=true;F.staticBurst=1;
+  await C.say('Радио (Носов)','Это я, Носов. Слушай, я нашёл выход! Дорога через лес, прямо за колонками.',125);
+  await C.say('Радио (Носов)','Выходи, я покажу. Быстрее, пока он у окна!',125);
+  F.radioPlaying=false;setTask('Голос по радио. Пароль он не назвал');
+  const t0=gt;await C.until(()=>!isInside(pl.x,pl.z)||gt-t0>20);
+  if(!isInside(pl.x,pl.z)){reveal(m,'pw');return}
+  removeNPC(m);F.radioPlaying=true;await C.say('Радио (Носов)','Сорок седьмой. Это был не я. Держись. Скоро всё кончится.',125);F.radioPlaying=false;setTask('');
+},
+async C=>{ // 5 final: behind the register
+  setClock(4,0);ensureCar();F.power=true;F.regOff=false;setTask('Тихо');await C.wait(4);
+  const m=makeNPC(PRE.pale,-2.6,3.25);m.look=true;S.knock();await C.wait(2.5);S.knock();await C.wait(1.5);
+  door.locked=false;F.doorKick=2.5;nz(0.8,0.6,200);tn(70,0.6,'sawtooth',0.2,0.5);toast('Замок на двери сломался.',3);
+  setTask('Он заходит. Встань за кассу и не уходи из-за неё до рассвета');
+  m.look=false;await C.walk(m,[[0,2.9],[0,5],[3.5,5.4]],1.2);m.look=true;m.talking=true;
+  const inZone=()=>pl.x>1.8&&pl.x<5.4&&pl.z>6.95&&pl.z<9.0;let oz=0;
+  hazards.push(()=>{if(!inZone()){if(oz===0)toast('Вернись за кассу!',1.2);oz+=fdt;if(oz>1.2){reveal(m,'r13');return}}else oz=0;
+    if(F.regOff&&Math.hypot(m.g.position.x-pl.x,m.g.position.z-pl.z)<0.8)reveal(m,'r13b')});
+  F.dawnFrom=clockMin;clockRate=2.4;const t0=gt;let nl=2,li=0,oi=0;const OFFS=[16,34];
+  const LURE=[['Голос Носова','Помоги! Я в подсобке! Он держит меня!',125],['Голос Палыча','Сменщик, выйди на минутку. Разговор есть.',140],['Голос женщины','Посмотрите в окно. Там рассвет. Подойдите к окну!',220],['Голос водителя','Открой мне! Я настоящий! Это я!',115],['???','Выйди из-за кассы. Я просто хочу посмотреть на тебя.',62],['Радио','…сорок седьмой… не выходи… почти утро…',125]];
+  setTask('Стой за кассой до рассвета');
+  while(clockMin<30*60){await C.wait(0.2);const el=gt-t0;
+    if(oi<OFFS.length&&el>OFFS[oi]){oi++;F.regOff=true;tn(400,0.6,'square',0.06,0.3);setTask('Касса погасла! Перезапусти её: держи E на кассе')}
+    if(F.regOff){m.kind='monster';m.speed=0.9;m.path=chasePath(m,pl.x,pl.z)}
+    else{m.kind='void';if(taskTxt.startsWith('Касса'))setTask('Стой за кассой до рассвета');
+      if(Math.hypot(m.g.position.x-3.5,m.g.position.z-5.4)>0.25){m.speed=1.4;m.path=chasePath(m,3.5,5.4)}else{m.path=[];m.look=true}}
+    if(el>nl&&li<LURE.length&&!F.regOff){const [w,t,v]=LURE[li++];C.say(w,t,v).catch(()=>{});nl=el+7}}
+  hazards.length=0;removeNPC(m);if(F.firstCar&&cars.includes(F.firstCar))removeCar(F.firstCar);S.sting();F.flick=1.5;
+  toast('Рассвет. Он рассыпался, как пепел. Машина исчезла.',5);setTask('');await C.wait(3);
+},
+async C=>{ // 6 morning, the new worker
+  setClock(6,0);F.dawnFrom=F.dawnFrom||28*60;clockRate=0;setTask('Утро. Подъезжает машина. С фарами');
+  const car=makeCar(0x4a6a8a,true);car.g.position.set(-90,0,-21.5);await C.drive(car,IN,9);car.on=false;
+  const n=makeNPC(PRE.newbie,0.3,-7.1);await C.walk(n,[...FROMCAR],1.4);await enterStore(C,n,['Здравствуйте? Открыто?']);
+  setTask('');const s=t=>C.say('Сменщик',t,160);
+  await s('Здравствуйте! Я новенький. Сказали, вы мне тут всё покажете?');
+  await s('Говорят, у вас какие-то правила есть?');
+  await C.choose(['Вот тетрадь. Читай внимательно. Каждое слово.','Всё в тетради. И… не геройствуй.']);
+  n.expr='scared';await s('Ого. Это всё… серьёзно?');
+  if((F.ruleScore??15)>=15){const no=makeNPC(PRE.nosov,-19,-6);no.look=true;no.wave=true;toast('У кромки леса кто-то машет.',4)}
+  await C.wait(5);finish();
+}];
+const NIGHTS={1:N1,2:N2,3:N3,4:N4,5:N5},MAXN=5;
+const cp={save(n,k){try{localStorage.setItem('t47_cp',JSON.stringify({n,k,keep:{logRead:!!F.logRead,scrap:!!F.scrap,ruleScore:F.ruleScore}}))}catch(e){}},load(){try{return JSON.parse(localStorage.getItem('t47_cp')||'null')}catch(e){return null}}};
+const save={get(){try{return Math.max(1,+localStorage.getItem('t47_night')||1)}catch(e){return 1}},set(n){try{if(n>save.get())localStorage.setItem('t47_night',String(n))}catch(e){}}};
+function setupNight(){n2.visible=night>=2;n3.visible=night>=3;n4.visible=night>=4;n5.visible=night>=5;spill.visible=night===1;flashItem.visible=night>=2;mop.visible=true}
+function resetWorld(){camMode=0;F.regOff=false;F.hallOff=false;F.doorKick=0;F.power=true;F.alarm=false;F.halfDark=false;F.outT=0;F.pagesTask=false;F.blackout=false;F.trailer=false;F.truck=null;
+  for(const c of cars.slice())removeCar(c);for(const n of npcs.slice())removeNPC(n);
+  waiters=[];hazards=[];choiceCb=null;hideSub();phone.ringing=false;phone.picked=false;
+  door.locked=false;F.regWait=false;F.needFuel=false;F.fueled=false;F.radioPlaying=false;clockRate=0.5;closePaper();
+}
+async function runFrom(i,jump){const id=++runId;resetWorld();
+  if(i===0||jump){F={};clockMin=23*60;pl.x=2.5;pl.z=7.8;pl.yaw=0;pl.pitch=0;setupNight();
+    if(i>0){Object.assign(F,{rulesRead:true,rulesClosed:true,canLights:true,lightsOn:true,mopped:true},night>=2?{hasLight:true,torch:true,camSeen:true}:{},night>=3?{fog:night===3&&i>=1,pages:i>=3?3:0,pg1:i>=3,pg2:i>=3,pg3:i>=3}:{},night>=5?{written:i>=2,ruleScore:15}:{},cp.load()&&cp.load().n===night?cp.load().keep||{}:{});spill.visible=false;flashItem.visible=!F.hasLight;pl.x=3.5;pl.z=7.7;pl.pitch=-0.1}}
+  else{pl.x=3.5;pl.z=7.7;pl.yaw=0;pl.pitch=-0.1}
+  const ST=NIGHTS[night];for(let k=i;k<ST.length;k++){stageIdx=k;cp.save(night,k);
+    try{await ST[k](mkCtx(id))}catch(e){if(e===ABORT)return;console.error(e);return}
+    if(id!==runId)return}}
+const DEATH={r2:['ПРАВИЛО 2','Водитель машины без фар добрался до тебя. Запри дверь до того, как он подойдёт, и не выходи на улицу.'],r3:['ПРАВИЛО 3','Ты сказал больше, чем «У нас такого нет».'],r4:['ПРАВИЛО 4','После трёх Палыч не звонит.'],r5:['ПРАВИЛО 5','Не уходи в лес. Ни за кем.'],r7:['ПРАВИЛО 7','Ты посмотрел на того, кого нет на камере.'],r8:['ПРАВИЛО 8','В темноте нельзя поворачиваться к нему спиной.'],r9:['ПРАВИЛО 9','Ты шагнул из света в туман.'],r10:['ПРАВИЛО 10','Ты обернулся на шаги.'],r6:['ПРАВИЛО 6','Палыч умер прошлой зимой. Тот, кто звонит, — не он.'],r13:['ПРАВИЛО 13','Пока касса работает и ты за ней, тебя не тронут. Ты вышел.'],r13b:['ПРАВИЛО 13','Касса погасла, и ты не успел её перезапустить.'],c11:['ПРАВИЛО 11','Ты подошёл к тому, кого видно только на камере.'],c12:['ПРАВИЛО 12','Когда гаснет касса, надо сидеть в подсобке в темноте.'],pw:['ПАРОЛЬ','Голос без пароля — не Носов.'],cp:['КОПИЯ','Водитель сам просил ему не открывать. Это был уже не он.'],r11:['СТРАНИЦЫ НОСОВА','Ты пригласил его остаться. Настоящий водитель давно в лесу, это копия.']};
+let scareT=0,deathCause='';
+function die(c){if(st!=='play')return;chaser=null;st='scare';deathCause=c;scareT=0;runId++;waiters=[];hazards=[];choiceCb=null;hideSub();closePaper();S.scream();$('scare').hidden=false;$('hud').hidden=true;try{document.exitPointerLock()}catch(e){}hadLock=false}
+let chaser=null;
+function reveal(n,cause){if(st!=='play'||chaser)return;runId++;waiters=[];hazards=[];choiceCb=null;hideSub();closePaper();camMode=0;phone.ringing=false;
+  n.ghost=false;n.camOnly=false;n.g.visible=true;n.kind='monster';n.revealed=true;n.wave=false;n.talking=false;n.arms.forEach(a=>a.scale.y=1.5);chaser={n,cause,t:0};
+  F.flick=5;F.staticBurst=5;S.sting();tn(150,1.3,'sawtooth',0.28,0.35);nz(1.1,0.45,500);setTask('БЕГИ');$('task').style.color='#ff3a30'}
+function revealSpawn(x,z,cause){if(chaser||st!=='play')return;const n=makeNPC(PRE.shade,x,z);n.g.rotation.y=Math.atan2(pl.x-x,pl.z-z);reveal(n,cause)}
+function chasePath(n,px,pz){const mx=n.g.position.x,mz=n.g.position.z,P=[px,pz];
+  const inS=(x,z)=>x>-8&&x<8&&z>4&&z<12,bk=(x,z)=>x>2&&z>9.5&&z<12;
+  if(inS(px,pz)!==inS(mx,mz)){if(inS(mx,mz))return mz>5.0||Math.abs(mx)>0.35?[[0,4.9],[0,3.0],P]:[[0,3.0],P];return mz<2.95||Math.abs(mx)>0.35?[[0,3.0],[0,4.9],P]:[[0,4.9],P]}
+  if(bk(px,pz)!==bk(mx,mz)){if(bk(mx,mz))return mz>10.15||Math.abs(mx-4.5)>0.3?[[4.5,10.1],[4.5,8.9],P]:[[4.5,8.9],P];return mz<8.85||Math.abs(mx-4.5)>0.3?[[4.5,8.9],[4.5,10.1],P]:[[4.5,10.1],P]}
+  const pBeh=pz>6.95&&px>1.6&&px<5.6&&pz<9.5;
+  if(pBeh&&mz<6.95&&mx>1.6&&mx<5.6&&mz>4)return [[1.2,Math.min(mz,6.1)],[1.2,7.4],P];
+  if(pBeh&&mx<1.6&&mz<7.1&&mz>4)return [[1.2,7.4],P];
+  const mBeh=mz>6.95&&mx>1.6&&mx<5.6&&mz<9.5;
+  if(mBeh&&pz<6.95&&px>1.6&&px<5.6&&pz>4)return [[1.2,7.4],[1.2,6.1],P];
+  return [P]}
+function updChase(dt){if(!chaser)return;const c=chaser,n=c.n;c.t+=dt;
+  if(c.t<1.5){n.path=[];n.g.rotation.y=Math.atan2(pl.x-n.g.position.x,pl.z-n.g.position.z)+(Math.random()-0.5)*0.5;n.g.position.x+=(Math.random()-0.5)*0.02}
+  else{n.speed=Math.min(4.8,1.8+(c.t-1.5)*0.55);n.path=chasePath(n,pl.x,pl.z)}
+  const ty=(n.pr.tall||1)*1.2;n.g.scale.y+=(ty-n.g.scale.y)*Math.min(1,dt*3);F.flick=Math.max(F.flick||0,0.5);F.staticBurst=Math.max(F.staticBurst||0,0.3);
+  c.bt=(c.bt||0)-dt;if(c.bt<=0){S.knock&&tn(55,0.15,'sine',0.5,0.5);c.bt=Math.max(0.25,0.6-c.t*0.06)}
+  if(Math.hypot(n.g.position.x-pl.x,n.g.position.z-pl.z)<0.75){const cause=c.cause;chaser=null;die(cause)}}
+function finish(){st='end';try{document.exitPointerLock()}catch(e){}hadLock=false;$('hud').hidden=true;camMode=0;save.set(night+1);
+  $('endT').textContent='НОЧЬ '+night+' ПРОЙДЕНА';if(night<MAXN)cp.save(night+1,0);
+  if(night===1)$('endP').textContent='Солнце встало над трассой. Ты отработал первую смену.'+(F.logRead?' В журнале сменщика было сказано, что правил было шесть. Где шестое?':' В подсобке остался журнал прошлого сменщика. Ты его не прочитал.');
+  else if(night===2)$('endP').textContent='Вторая смена позади.'+(F.scrap?' Шестое правило: Палыч умер прошлой зимой. Тогда кто оставил тебе записки и кто звонит по вечерам?':' Говорят, в прицепе той фуры кое-что лежало. Ты не стал проверять.');
+  else if(night===3)$('endP').textContent='Третья смена позади. Записки писал Носов. Он нарушил одно правило и остался здесь насовсем. Осталось две ночи.';
+  else $('endP').textContent='Четвёртая смена позади. Завтра последняя. Сменщик продержится, только если ты оставишь ему правила. А водитель без фар придёт за тобой.';
+  $('endTease').textContent=night>=MAXN?'Ночь '+(night+1)+' скоро.':'';
+  $('next').hidden=night>=MAXN;$('next').textContent='НОЧЬ '+(night+1);
+  if(night===5){const sc=F.ruleScore??15;let T,P;
+    if(sc>=15){T='ИДЕАЛЬНАЯ СМЕНА';P='Ты отдал новенькому тетрадь — в ней не было ни одной ошибки. Уезжая, ты видел в зеркале: у кромки леса стоял Носов. Он помахал и растворился в утреннем тумане. Похоже, теперь его отпустили. А заправка «Трасса 47» до сих пор работает. Круглосуточно.'}
+    else if(sc>=11){T='ТЫ ВЫБРАЛСЯ';P='Ты отдал новенькому тетрадь. В ней были ошибки, но главное — правда. Ты уехал и больше никогда не возвращался на сорок седьмой километр. Иногда по ночам тебе снится, что звонит телефон. Ты не берёшь трубку.'}
+    else{T='СМЕНА СДАНА';P='Ты отдал новенькому тетрадь и уехал. Через неделю по радио передали: на трассе Р-47 пропал ночной сменщик АЗС. Тетрадь нашли на кассе. Правды в ней было мало.'}
+    $('endT').textContent=T;$('endP').textContent=P+' Верно записано правил: '+sc+' из 15.';
+    $('endTease').textContent=sc>=15?'Конец. Спасибо, что отработал все пять смен.':'Это не лучшая концовка. Попробуй переписать тетрадь: «Выбрать момент» → «23:40 · Тетрадь».';$('next').hidden=true;$('again').textContent='ПРОЙТИ НОЧЬ 5 ЗАНОВО'}
+  else $('again').textContent='ПРОЙТИ НОЧЬ ЗАНОВО';
+  $('end').hidden=false;tn(392,0.5,'triangle',0.08);tn(523,0.7,'triangle',0.08,0,0.35)}
+function drawScare(){const g=$('sc').getContext('2d');g.fillStyle=Math.random()<0.5?'#1a0000':'#000';g.fillRect(0,0,64,48);
+  const s=1+scareT*0.5,cx=32+(Math.random()-0.5)*4,cy=24+(Math.random()-0.5)*4;g.save();g.translate(cx,cy);g.scale(s,s);
+  g.fillStyle='#cfd2cf';g.beginPath();g.ellipse(0,0,15,20,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#000';g.fillRect(-9,-8,6,8);g.fillRect(3,-8,6,8);g.fillStyle='#fff';g.fillRect(-7,-5,1,1);g.fillRect(5,-5,1,1);
+  g.fillStyle='#100';g.beginPath();g.ellipse(0,9,10,6,0,0,Math.PI*2);g.fill();g.fillStyle='#ddd';for(let i=-9;i<10;i+=2){g.fillRect(i,4,1,2);g.fillRect(i,12,1,2)}g.restore();
+  const d=g.getImageData(0,0,64,48);for(let i=0;i<d.data.length;i+=4)if(Math.random()<0.2){const v=Math.random()*255;d.data[i]=v;d.data[i+1]=d.data[i+2]=v*0.3}g.putImageData(d,0,0)}
+
+// ================= BUTTONS =================
+function startNight(n,i,jump){night=n;chaser=null;$('task').style.color='';initAudio();enterFS();['menu','dead','end','pause','chapters','write'].forEach(k=>$(k).hidden=true);$('scare').hidden=true;$('hud').hidden=false;st='play';runFrom(i,jump);lock()}
+$('again').onclick=()=>startNight(night,0);$('next').onclick=()=>startNight(night+1,0);$('retry').onclick=()=>startNight(night,stageIdx);
+const CH={1:['23:00 · Начало смены','23:35 · Первый клиент','00:40 · Радио и женщина','02:44 · Машина без фар','03:22 · Человек из леса','03:56 · Звонок после трёх','04:06 · Рассвет'],
+ 2:['23:00 · Дополнение к правилам','23:40 · Водитель снова','00:35 · Пустая фура','01:40 · Женщина без машины','02:30 · Свет вырубился','03:12 · Автоответчик','04:02 · Ранний гость','04:30 · Рассвет'],
+ 3:['23:00 · Записка от «Н.»','23:30 · Туман','00:20 · Страницы Носова','01:30 · Шаги за спиной','02:20 · Водитель в третий раз','03:10 · Звонок','03:40 · Сирена','04:30 · Рассвет'],
+ 4:['23:00 · Пароль','23:40 · Та же машина','00:50 · Колокольчик','01:50 · Два голоса','02:40 · Касса погасла','03:20 · Носов','04:00 · Без фар','04:30 · Рассвет'],
+ 5:['23:00 · Последняя записка','23:40 · Тетрадь','01:10 · Звонок Палыча','02:00 · Он приехал','03:00 · Голос без пароля','04:00 · За кассой','06:00 · Утро']};
+function mkBtn(t,f,cls){const x=document.createElement('button');x.className='btn'+(cls?' '+cls:'');x.textContent=t;x.onclick=f;return x}
+function buildMenu(){const u=Math.min(MAXN,save.get()),b=$('nightBtns');b.innerHTML='';const c=cp.load();
+  if(c&&NIGHTS[c.n]&&!(c.n===1&&c.k===0))b.appendChild(mkBtn('ПРОДОЛЖИТЬ · НОЧЬ '+c.n+', '+CH[c.n][c.k].split(' · ')[0],()=>startNight(c.n,c.k,true)));
+  for(let n=1;n<=u;n++)b.appendChild(mkBtn((n===1&&u===1&&!c)?'НАЧАТЬ СМЕНУ':'НОЧЬ '+n+' С НАЧАЛА',()=>startNight(n,0)));
+  b.appendChild(mkBtn('ВЫБРАТЬ МОМЕНТ',()=>{$('menu').hidden=true;$('chapters').hidden=false}));
+  const g=$('chapList');g.innerHTML='';for(let n=1;n<=u;n++){const h=document.createElement('div');h.className='chapH';h.textContent='НОЧЬ '+n;g.appendChild(h);CH[n].forEach((t,k)=>g.appendChild(mkBtn(t,()=>startNight(n,k,true),'chapB')))}}
+buildMenu();
+setInterval(()=>{const el=$('mClock');if(!el||$('menu').hidden)return;const d=new Date(),t=2*3600+44*60+Math.floor(performance.now()/1000);el.textContent=[Math.floor(t/3600)%24,Math.floor(t/60)%60,t%60].map(v=>String(v).padStart(2,'0')).join(':')},500);
+$('chapBack').onclick=()=>{$('chapters').hidden=true;$('menu').hidden=false};
+$('resume').onclick=()=>{$('pause').hidden=true;st='play';lock()};
+
+// ================= UPDATE =================
+let chirpT=2,ringT=0,flickV=1,pumpT=0;
+function update(dt){
+  gt+=dt;fdt=dt;clockMin+=dt*clockRate;
+  // movement
+  if(!paperOpen&&!camMode){
+    if(keys.ArrowLeft)pl.yaw+=2.2*dt;if(keys.ArrowRight)pl.yaw-=2.2*dt;
+    const fw=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),sd=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+    if(fw||sd){const sp=(keys.ShiftLeft||keys.ShiftRight)?4:2.4,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw),rx=Math.cos(pl.yaw),rz=-Math.sin(pl.yaw),l=Math.hypot(fw,sd);
+      const dx=(fx*fw+rx*sd)/l*sp*dt,dz=(fz*fw+rz*sd)/l*sp*dt;if(!collide(pl.x+dx,pl.z))pl.x+=dx;if(!collide(pl.x,pl.z+dz))pl.z+=dz;
+      pl.stepD+=sp*dt;if(pl.stepD>0.75){pl.stepD=0;S.step(isInside(pl.x,pl.z))}}}
+  const bob=Math.sin(pl.stepD/0.75*Math.PI)*0.025;
+  cam.position.set(pl.x,1.6+bob,pl.z);cam.rotation.y=pl.yaw;cam.rotation.x=pl.pitch;
+  // door
+  if(F.doorKick>0)F.doorKick-=dt;const near=Math.hypot(pl.x,pl.z-4)<1.1||F.doorKick>0||npcs.some(n=>Math.hypot(n.g.position.x,n.g.position.z-4)<1.7);
+  const want=!door.locked&&near;if(want&&!door.open)S.bell();door.open=want;
+  door.ang+=((want?1.45:0)-door.ang)*Math.min(1,dt*5);doorPivot.rotation.y=-door.ang;lockMesh.material.color.set(door.locked?0xd02020:0x30d040);
+  for(const c of cars.slice())updCar(c,dt);for(const n of npcs.slice())updNPC(n,dt);updChase(dt);
+  // interactions
+  target=null;let best=1e9;const dir=new THREE.Vector3();cam.getWorldDirection(dir);
+  if(!paperOpen&&!choiceCb&&!camMode)for(const it of inters){if(!it.on())continue;const v=it.p.clone().sub(cam.position),d=v.length();if(d>it.r)continue;const c=v.normalize().dot(dir);if(c<0.86&&d>0.7)continue;const sc=d*(2-c);if(sc<best){best=sc;target=it}}
+  if(target){$('prompt').innerHTML='<b>E</b> — '+(typeof target.label==='function'?target.label():target.label)+(target.hold?' (держать)':'')}else $('prompt').textContent='';
+  if(target&&target.hold&&keys.KeyE){holdP+=dt/target.hold;pumpT-=dt;if(pumpT<=0){S.pump();pumpT=0.25}if(holdP>=1){holdP=0;target.act()}}else holdP=0;
+  $('hold').hidden=!(holdP>0);$('holdBar').style.width=(holdP*100)+'%';
+  // script
+  for(const w of waiters.slice()){if(w.f()){waiters.splice(waiters.indexOf(w),1);w.r()}}
+  for(const h of hazards.slice())h();
+  if(st!=='play')return;
+  if(night===3&&F.fog&&!inLight(pl.x,pl.z)){if(!F.outT){S.whisper();toast('Вернись в свет!',1.5)}F.outT=(F.outT||0)+dt;F.staticBurst=0.25;if(F.outT>1.6){revealSpawn(pl.x-Math.sin(pl.yaw)*4,pl.z-Math.cos(pl.yaw)*4,'r9')}}else F.outT=0;
+  // forest boundary (rule 5)
+  const outB=pl.x<-21||pl.x>21||pl.z>18||pl.z<-27;
+  if(outB&&!F.warned){F.warned=true;toast('Не уходи в лес.',3);S.whisper()}if(!outB&&(pl.x>-18&&pl.x<18&&pl.z<15&&pl.z>-24))F.warned=false;
+  if(pl.x<-27||pl.x>27||pl.z>24||pl.z<-33)revealSpawn(pl.x-Math.sin(pl.yaw)*4,pl.z-Math.cos(pl.yaw)*4,'r5');
+  // phone ring
+  if(phone.ringing){ringT-=dt;if(ringT<=0){ringT=3;S.ring(Math.min(0.08,0.25/(1+Math.hypot(pl.x-7.8,pl.z-7.6)*0.4)))}}else ringT=0;
+  // lights
+  if(F.flick>0){F.flick-=dt;flickV=Math.random()<0.35?0.15:1}else flickV+=(1-flickV)*0.2;
+  const pw=F.power!==false,hl=pw&&!F.hallOff;
+  st1.intensity=hl?1.3*flickV:0;st2.intensity=hl?1.3*(F.flick>0&&Math.random()<0.3?0.1:flickV):0;st3.intensity=pw?0.8:0;tubeM.color.setScalar(hl?0.3+0.7*flickV:0.04);regScr.material.color.set(F.regOff||!pw?0x081008:0x50c060);
+  const cl=F.lightsOn&&pw?1.7:0;can1.intensity=F.halfDark?(Math.random()<0.06?cl*0.3:0):cl;can2.intensity=cl;canM.color.set(cl?0xfff8e8:0x202020);signL.intensity=pw?0.8:0;doorLight.intensity=pw?1.0:0;lampL.intensity=night>=3&&pw?1.4:0;pages.forEach((m,k)=>m.visible=!F['pg'+(k+1)]);
+  screenMat.color.setScalar(pw?1:0);
+  if(F.torch&&F.hasLight){torch.intensity=2.6;torch.position.copy(cam.position);const td=new THREE.Vector3();cam.getWorldDirection(td);torch.target.position.copy(cam.position).add(td.multiplyScalar(5))}else torch.intensity=0;
+  if(camMode&&!pw)camMode=0;if(camMode)F.camSeen=true;$('camui').hidden=!camMode;if(camMode)$('camName').textContent=cctv[camMode-1].userData.name;
+  if(F.truck){const tg=F.truck.g,ty=tg.rotation.y;trailerP.set(tg.position.x-Math.cos(ty)*9.3,1.4,tg.position.z+Math.sin(ty)*9.3)}
+  // dawn
+  const dawn=F.dawnFrom?Math.max(0,Math.min(1,(clockMin-F.dawnFrom)/(30*60-F.dawnFrom))):0;
+  scene.background.copy(F.fog?FOGC:NIGHT).lerp(DAWN,dawn);scene.fog.color.copy(scene.background);scene.fog.near=F.fog?0.5:2.5;scene.fog.far=(F.fog?11:30)+dawn*40;amb.intensity=(pw?0.6:0.28)+dawn*0.9;starsObj.material.opacity=1-dawn;starsObj.material.transparent=true;
+  // audio ambience
+  if(AC){const ins=isInside(pl.x,pl.z);buzzG.gain.setTargetAtTime(pw?(ins?0.02*flickV:0.004):0,AC.currentTime,0.2);windG.gain.setTargetAtTime(ins?0.02:0.06,AC.currentTime,0.5);
+    if(F.staticBurst>0)F.staticBurst-=dt;staticG.gain.setTargetAtTime(F.radioPlaying?0.025:(F.staticBurst>0?0.12:0),AC.currentTime,0.1)}
+  chirpT-=dt;if(chirpT<=0&&dawn<0.8){S.chirp(isInside(pl.x,pl.z)?0.004:0.012);chirpT=0.8+Math.random()*2.5}
+  // HUD
+  const m=Math.floor(clockMin)%(24*60);$('clock').textContent='НОЧЬ '+night+' · '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  $('rec').style.visibility=(gt%2<1.4)?'visible':'hidden';
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
+  post.uniforms.noise.value=0.045+(F.staticBurst>0?0.25:0)+npcs.reduce((a,n)=>n.pr.face==='void'?Math.max(a,0.3/(1+Math.hypot(n.g.position.x-pl.x,n.g.position.z-pl.z))):a,0);
+}
+
+// menu attract camera
+function menuCam(t){cam.position.set(-9+Math.sin(t*0.04)*3,1.9+Math.sin(t*0.07)*0.15,-22);cam.rotation.set(-0.02,Math.PI+0.55+Math.sin(t*0.05)*0.1,0,'YXZ');F.lightsOn=true;can1.intensity=can2.intensity=1.7;canM.color.set(0xfff8e8)}
+
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;post.uniforms.time.value=t;post.uniforms.flash.value=0;
+  if(st==='play')update(dt);
+  else if(st==='menu')menuCam(t);
+  else if(st==='scare'){scareT+=dt;drawScare();$('sc').style.transform='translate('+((Math.random()-0.5)*20)+'px,'+((Math.random()-0.5)*20)+'px) scale(1.1)';
+    if(scareT>1.5){st='dead';$('scare').hidden=true;const d=DEATH[deathCause]||['КОНЕЦ',''];$('deadT').textContent=d[0];$('deadP').textContent=d[1];$('dead').hidden=false}}
+  if(st==='play'&&night>=2&&F.power!==false){hideGhosts(true);scrn.visible=false;renderer.setRenderTarget(rtMon);renderer.render(scene,cctv[0]);scrn.visible=true;hideGhosts(false)}
+  const vc=camMode?cctv[camMode-1]:cam;hideGhosts(!!camMode);
+  renderer.setRenderTarget(rt);renderer.render(scene,vc);hideGhosts(false);renderer.setRenderTarget(null);post.uniforms.mono.value=camMode?1:0;renderer.render(pscene,pcam);
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
+</script>
